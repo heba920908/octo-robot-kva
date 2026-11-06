@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { appConfig } from '../../app.config';
 import { ContactCta } from '../../core/contact/contact-cta';
 import { ContactDraft } from '../../core/contact/contact-draft';
+import { PrivacyNoticeCta } from '../../core/contact/privacy-notice-cta';
 import { ContentFacade } from '../../core/content/content-facade';
 import { ContactComposer } from './contact-composer';
 
@@ -71,7 +72,7 @@ describe('ContactComposer shell (3.1-AC-03, AC-04)', () => {
     expect(select.value).toBe('');
   });
 
-  it('renders the consent checkbox with its label and no privacy link or submit yet', () => {
+  it('renders the consent checkbox with its label and no submit yet', () => {
     const { element } = render();
     const checkbox = element.querySelector('input#composer-consent') as HTMLInputElement;
 
@@ -79,9 +80,37 @@ describe('ContactComposer shell (3.1-AC-03, AC-04)', () => {
     expect(element.querySelector('label[for="composer-consent"]')?.textContent?.trim()).toBe(
       'He leído y acepto el Aviso de privacidad.',
     );
-    expect(element.querySelector('a')).toBeNull();
     expect(element.querySelector('[type="submit"]')).toBeNull();
     expect(element.querySelector('[aria-invalid], [role="alert"]')).toBeNull();
+  });
+
+  it('links the Privacy notice after the consent row, outside its label (3.2-AC-02)', () => {
+    const { element } = render();
+    const link = element.querySelector('a#composer-privacy-link') as HTMLAnchorElement;
+    const row = element.querySelector('.composer-consent') as HTMLElement;
+
+    expect(link.textContent?.trim()).toBe('Leer el Aviso de privacidad');
+    expect(link.getAttribute('href')).toBe('#aviso');
+    expect(link.dataset['privacyCta']).toBe('composer');
+    expect(link.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(row.contains(link)).toBe(false);
+    expect(row.nextElementSibling).toBe(link);
+    expect(element.querySelectorAll('a')).toHaveLength(1);
+  });
+
+  it('asks the adapter to open the notice from the link on a plain click (3.2-AC-03)', () => {
+    const { fixture, element } = render();
+    const open = vi.spyOn(TestBed.inject(PrivacyNoticeCta), 'dispatch').mockReturnValue(true);
+    const link = element.querySelector('#composer-privacy-link') as HTMLAnchorElement;
+    document.body.appendChild(element);
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+
+    link.dispatchEvent(event);
+    element.remove();
+
+    expect(fixture.componentRef).toBeDefined();
+    expect(open).toHaveBeenCalledExactlyOnceWith({ type: 'open', source: 'composer' });
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('has a Cerrar button that asks the adapter to close', () => {

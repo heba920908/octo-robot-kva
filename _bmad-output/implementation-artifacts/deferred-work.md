@@ -59,3 +59,10 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
   summary: Focus has no fallback when the invoker is hidden at close (e.g. `menu-toggle` after a resize past the breakpoint).
   evidence: `effects.focus` returns false and focus drops to the document; needs a resize-while-open browser check.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-privacy-notice-dialog.md`
+  summary: If the composer dialog is destroyed from outside while the Privacy notice is stacked, `ContactCta` stays open and the composer history entry is orphaned.
+  evidence: The lower-frame branch in `LayerController.openDialog` `afterClosed` skips `backHandlers`; only reachable on component teardown today, so no user path was found.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-privacy-notice-dialog.md`
+  summary: A user Back that arrives while `pendingBack` is waiting is treated as that back's completion.
+  evidence: Pre-existing queue behavior in `LayerController.onPopState`; would need a rapid close-then-Back trace in a browser to settle.

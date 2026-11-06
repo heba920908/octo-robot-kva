@@ -222,6 +222,20 @@ html[data-kva-layer] {
   }
 }
 
+.cdk-overlay-pane.kva-privacy-panel {
+  --mat-dialog-container-max-width: 100vw;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100%;
+}
+
+@media (width >= 768px) {
+  .cdk-overlay-pane.kva-privacy-panel {
+    width: var(--kva-component-privacy-notice-width);
+    height: calc(100% - 2 * var(--kva-spacing-8));
+  }
+}
+
 @keyframes kva-panel-in {
   from {
     transform: translateX(100%);

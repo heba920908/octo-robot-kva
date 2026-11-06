@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: US12 implemented; later Epic 3 stories pending story approval
+**Status**: US12 and US13 implemented; later Epic 3 stories pending story approval
 
 **Input**: BMAD Epic 3 in [epics.md](../../_bmad-output/planning-artifacts/epics.md) and
 [epic-3-context.md](../../_bmad-output/implementation-artifacts/epic-3-context.md).
@@ -21,6 +21,7 @@ validation, the mailto hand-off and the consent link.
 | Spec story | BMAD story | Title                                          | Readiness   |
 | ---------- | ---------- | ---------------------------------------------- | ----------- |
 | US12       | 3.1        | Open the Contact composer from any contact CTA | Implemented |
+| US13       | 3.2        | Privacy notice dialog                          | Implemented |
 
 The BMAD story Given/When/Then criteria are authoritative. Behavior-bearing scenarios cite stable IDs
 `3.1-AC-nn`; model `acceptance` metadata uses the same IDs. The `contact-cta` behavior model and its
@@ -55,10 +56,31 @@ the browser matrix pass.
 4. **Given** the composer opened from the header, **Then** no Service is pre-selected and any earlier in-memory
    choice is kept (3.1-AC-04).
 
+### User Story 13 — Privacy notice dialog (Priority: P1) — BMAD 3.2
+
+A Visitor reads the Privacy notice from the footer or from the composer without losing their draft.
+
+**Independent Test**: Model, layer, adapter, dialog, footer and composer specs, static-build checks and the
+browser matrix pass.
+
+**Acceptance Scenarios**:
+
+1. **Given** the `privacy-notice` model, **Then** open-from-footer, open-over-composer and close transitions are
+   covered; the adapter applies each non-null result once and `null` none (3.2-AC-01).
+2. **Given** JS after hydration, **When** the Visitor activates the footer "Aviso de privacidad", **Then**
+   `core/layers` opens a paper dialog ≤ 720 px (full-screen < 768 px) with an `h2` title, a `tabindex="0"`
+   body and a sticky "Cerrar" bar; Cerrar, Esc, the scrim or Back return focus to the footer link. Without JS
+   the link still jumps to `#aviso` and the prerendered HTML has no dialog markup or `aria-haspopup`
+   (3.2-AC-02).
+3. **Given** the composer is open, **When** the Visitor activates "Leer el Aviso de privacidad", **Then** the
+   notice stacks above it with its own scrim, the composer is `inert`, no third overlay can open, and closing
+   returns focus to the link with the draft intact (3.2-AC-03).
+
 ## Edge Cases
 
 - Without JS the Header and Hero CTAs jump to `#contacto` and the Contact button stays a tagged `mailto:`.
 - Modified clicks (Shift/Ctrl/Meta) keep native link behavior.
+- Without JS the footer "Aviso de privacidad" link jumps to the in-flow `#aviso`.
 - A native `<select>` popup swallows Esc keydown in some browsers; the layer also clears the open state on Esc
   keyup so the next Esc closes the panel.
 

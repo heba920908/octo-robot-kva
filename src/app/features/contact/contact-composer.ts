@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+} from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { ContactCta } from '../../core/contact/contact-cta';
 import { ContactDraft } from '../../core/contact/contact-draft';
+import { PrivacyNoticeCta } from '../../core/contact/privacy-notice-cta';
 import { ContentFacade } from '../../core/content/content-facade';
 import {
   COMPOSER_EMAIL_ID,
@@ -38,6 +46,7 @@ export class ContactComposer {
   protected readonly serviceLabel = this.content.format('serviceLabel');
   protected readonly serviceEmpty = this.content.format('serviceEmpty');
   protected readonly consentLabel = this.content.format('consentLabel');
+  protected readonly consentLink = this.content.format('consentLink');
   protected readonly services = this.content.services.map(({ id, name }) => ({ id, name }));
   private readonly knownIds = new Set(this.services.map((service) => service.id));
 
@@ -46,6 +55,13 @@ export class ContactComposer {
     const id = this.draft.serviceId();
     return this.knownIds.has(id) ? id : '';
   };
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const privacy = inject(PrivacyNoticeCta);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => destroyRef.onDestroy(privacy.listen(host)));
+  }
 
   protected close(): void {
     this.cta.close();

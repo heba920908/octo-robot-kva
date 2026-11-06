@@ -331,6 +331,16 @@ describe('LayerController overlays (1.9-AC-03, AC-04, AC-05, AD-5)', () => {
 })
 class FakeComposer {}
 
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 id="privacy-title">Aviso</h2>
+    <div id="privacy-body" tabindex="0">Texto</div>
+    <button id="privacy-close">x</button>
+  `,
+})
+class FakePrivacy {}
+
 describe('LayerController modals (3.1-AC-01, AD-5)', () => {
   let controller: LayerController;
   let win: Window;
@@ -554,6 +564,21 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     });
   });
 
+  it('default-prevents a primary press on the scrim, not a non-primary one', () => {
+    controller.open('contact-composer');
+    TestBed.tick();
+    const backdrop = doc.querySelector('.cdk-overlay-backdrop') as HTMLElement;
+    const press = (button: number) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button });
+      backdrop.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(press(0)).toBe(true);
+    expect(press(1)).toBe(false);
+    expect(press(2)).toBe(false);
+  });
+
   it('closes the dialog and releases the page when destroyed while open', async () => {
     controller.open('contact-composer');
 
@@ -587,5 +612,235 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     );
 
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('LayerController stack (3.2-AC-03, AD-5)', () => {
+  let controller: LayerController;
+  let win: Window;
+  let doc: Document;
+  let app: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: OVERLAY_COMPONENTS,
+          useValue: { 'contact-composer': FakeComposer, 'privacy-notice': FakePrivacy },
+        },
+      ],
+    });
+    doc = TestBed.inject(DOCUMENT);
+    win = doc.defaultView as Window;
+    win.history.replaceState(null, '', '/');
+    app = doc.createElement('div');
+    app.innerHTML = '<main></main><footer></footer>';
+    doc.body.append(app);
+    controller = TestBed.inject(LayerController);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    controller.ngOnDestroy();
+    app.remove();
+    win.history.replaceState(null, '', '/');
+  });
+
+  const key = (name: string) =>
+    doc.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+    );
+  const panels = () => doc.querySelectorAll('.cdk-overlay-container .mat-mdc-dialog-container');
+  const backdrops = () => Array.from(doc.querySelectorAll<HTMLElement>('.cdk-overlay-backdrop'));
+  const container = () => doc.querySelector('.cdk-overlay-container') as HTMLElement;
+
+  it('opens the notice alone like any modal: labelled by its title, focus on the body', async () => {
+    const push = vi.spyOn(win.history, 'pushState');
+
+    expect(controller.open('privacy-notice')).toBe(true);
+    TestBed.tick();
+    const dialog = doc.querySelector('.cdk-overlay-container [role="dialog"]') as HTMLElement;
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(win.history.state).toEqual({ kvaLayer: 'privacy-notice' });
+    expect(dialog.getAttribute('aria-labelledby')).toBe('privacy-title');
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    expect(doc.querySelector('.cdk-overlay-pane.kva-privacy-panel')).not.toBeNull();
+    expect(app.hasAttribute('inert')).toBe(true);
+    await vi.waitFor(() => expect(doc.activeElement?.id).toBe('privacy-body'));
+  });
+
+  it('stacks the notice over the composer: second entry, own scrim, composer overlay inert', () => {
+    const push = vi.spyOn(win.history, 'pushState');
+    controller.open('contact-composer');
+    TestBed.tick();
+    const composerNodes = Array.from(container().children);
+
+    expect(controller.open('privacy-notice')).toBe(true);
+    TestBed.tick();
+
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(win.history.state).toEqual({ kvaLayer: 'privacy-notice' });
+    expect(controller.active()).toBe('privacy-notice');
+    expect(doc.documentElement.getAttribute('data-kva-layer')).toBe('privacy-notice');
+    expect(panels()).toHaveLength(2);
+    expect(backdrops()).toHaveLength(2);
+    for (const node of composerNodes) expect(node.hasAttribute('inert')).toBe(true);
+    const added = Array.from(container().children).filter((node) => !composerNodes.includes(node));
+    expect(added.length).toBeGreaterThan(0);
+    for (const node of added) expect(node.hasAttribute('inert')).toBe(false);
+    expect(app.hasAttribute('inert')).toBe(true);
+  });
+
+  it('refuses a third overlay and any other stack', () => {
+    const push = vi.spyOn(win.history, 'pushState');
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+
+    expect(controller.open('contact-composer')).toBe(false);
+    expect(controller.open('privacy-notice')).toBe(false);
+    expect(controller.open('mobile-menu')).toBe(false);
+    expect(push).toHaveBeenCalledTimes(2);
+
+    controller.ngOnDestroy();
+    controller.open('privacy-notice');
+    expect(controller.open('contact-composer')).toBe(false);
+    expect(controller.active()).toBe('privacy-notice');
+  });
+
+  it('closes only the topmost: composer stays open, its inert is released, one entry consumed', async () => {
+    controller.open('contact-composer');
+    TestBed.tick();
+    const composerNodes = Array.from(container().children);
+    controller.open('privacy-notice');
+    TestBed.tick();
+    const back = vi.spyOn(win.history, 'back');
+
+    expect(controller.close('contact-composer')).toBe(false);
+    expect(controller.close('privacy-notice')).toBe(true);
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(controller.active()).toBe('contact-composer');
+    expect(doc.documentElement.getAttribute('data-kva-layer')).toBe('contact-composer');
+    for (const node of composerNodes) expect(node.hasAttribute('inert')).toBe(false);
+    expect(app.hasAttribute('inert')).toBe(true);
+    await vi.waitFor(() => expect(panels()).toHaveLength(1));
+    expect(doc.querySelector('#composer-email')).not.toBeNull();
+    expect(doc.querySelector('#privacy-body')).toBeNull();
+  });
+
+  it('browser Back closes only the notice, notifies once and calls no back()', async () => {
+    const handler = vi.fn();
+    controller.onBack(handler);
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+    const back = vi.spyOn(win.history, 'back');
+
+    win.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(handler).toHaveBeenCalledExactlyOnceWith('privacy-notice');
+    expect(back).not.toHaveBeenCalled();
+    expect(controller.active()).toBe('contact-composer');
+    expect(app.hasAttribute('inert')).toBe(true);
+    await vi.waitFor(() => expect(panels()).toHaveLength(1));
+
+    win.dispatchEvent(new PopStateEvent('popstate'));
+    expect(handler).toHaveBeenLastCalledWith('contact-composer');
+    expect(controller.active()).toBeNull();
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+
+  it('reports Esc and scrim dismissals for the topmost only', () => {
+    const handler = vi.fn();
+    controller.onDismiss(handler);
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+
+    key('Escape');
+    backdrops()[0].click();
+    backdrops()[1].click();
+
+    expect(handler.mock.calls).toEqual([
+      ['privacy-notice', 'escape', false],
+      ['privacy-notice', 'scrim', false],
+    ]);
+  });
+
+  it('keeps focus in the dialog on a scrim press and ignores other presses', () => {
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+    const press = (backdrop: HTMLElement) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+      backdrop.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(press(backdrops()[1])).toBe(true);
+    expect(press(doc.body)).toBe(false);
+  });
+
+  it('gives Esc back to the composer once the notice is closed', () => {
+    const handler = vi.fn();
+    controller.onDismiss(handler);
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+    controller.close('privacy-notice');
+
+    key('Escape');
+
+    expect(handler.mock.calls).toEqual([['contact-composer', 'escape', false]]);
+  });
+
+  it('keeps the select guard of the composer out of the notice and restores it afterwards', () => {
+    const handler = vi.fn();
+    controller.onDismiss(handler);
+    controller.open('contact-composer');
+    TestBed.tick();
+    const select = doc.querySelector('#sel') as HTMLSelectElement;
+    select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    controller.open('privacy-notice');
+    TestBed.tick();
+
+    key('Escape');
+    expect(handler.mock.calls[0]).toEqual(['privacy-notice', 'escape', false]);
+
+    controller.close('privacy-notice');
+    key('Escape');
+    expect(handler.mock.calls[1]).toEqual(['contact-composer', 'escape', false]);
+  });
+
+  it('closing the composer dialog from outside while the notice is up leaves the notice open', async () => {
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+    const composer = TestBed.inject(MatDialog).openDialogs[0];
+
+    composer.close();
+
+    await vi.waitFor(() => expect(panels()).toHaveLength(1));
+    expect(controller.active()).toBe('privacy-notice');
+    expect(doc.querySelector('#privacy-body')).not.toBeNull();
+    expect(app.hasAttribute('inert')).toBe(true);
+
+    controller.close('privacy-notice');
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+
+  it('releases every frame when destroyed with a stack open', async () => {
+    controller.open('contact-composer');
+    controller.open('privacy-notice');
+    TestBed.tick();
+
+    controller.ngOnDestroy();
+    TestBed.tick();
+
+    expect(controller.active()).toBeNull();
+    expect(app.hasAttribute('inert')).toBe(false);
+    expect(doc.documentElement.hasAttribute('data-kva-layer')).toBe(false);
+    await vi.waitFor(() => expect(panels()).toHaveLength(0));
   });
 });

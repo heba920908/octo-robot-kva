@@ -376,6 +376,66 @@ describe('production validation exclusion (AC5)', () => {
       'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
     ],
     [
+      'a prerendered privacy-CTA hook',
+      (html: string) =>
+        html.replace('<a href="#aviso">', '<a data-privacy-cta="footer" href="#aviso">'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'prerendered Privacy dialog markup',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><div id="privacy-body"></div>'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered footer-privacy-link id',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><a id="footer-privacy-link"></a>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered composer-privacy-link id',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><a id="composer-privacy-link"></a>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered privacy dialog title',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><h2 id="privacy-title"></h2>'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered app-privacy-dialog element',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><app-privacy-dialog></app-privacy-dialog>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered kva-privacy-panel class',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><div class="kva-privacy-panel"></div>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered aria-haspopup on the footer privacy link',
+      (html: string) =>
+        html.replace('<a href="#aviso">', '<a aria-haspopup="dialog" href="#aviso">'),
+      'Prerendered contact CTAs must not carry aria-haspopup',
+    ],
+    [
       'the tagged mailto on the Contact button',
       (html: string) =>
         html.replace(

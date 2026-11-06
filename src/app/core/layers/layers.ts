@@ -26,6 +26,15 @@ export type DismissReason = 'escape' | 'scrim';
 
 type Operation = (done: () => void) => void;
 
+/** One open overlay; the stack holds the Contact composer beneath at most one Privacy notice. */
+interface Frame {
+  readonly overlay: LayerId;
+  dialogRef: MatDialogRef<unknown> | null;
+  inertElements: Element[];
+  stopModalListeners: (() => void) | null;
+  selectOpen: boolean;
+}
+
 /** Sole owner of history mutation and the only `popstate` listener (AD-5). */
 @Injectable({ providedIn: 'root' })
 export class LayerController implements OnDestroy {
@@ -36,7 +45,7 @@ export class LayerController implements OnDestroy {
   private readonly queue: Operation[] = [];
   private busy = false;
   private pendingBack: (() => void) | null = null;
-  private inertElements: Element[] = [];
+  private readonly frames: Frame[] = [];
   private readonly dialog = inject(MatDialog);
   private readonly overlay = inject(Overlay);
   private readonly components = inject(OVERLAY_COMPONENTS, { optional: true }) ?? {};
@@ -44,9 +53,6 @@ export class LayerController implements OnDestroy {
   private readonly dismissHandlers = new Set<
     (overlay: LayerId, reason: DismissReason, selectOpen: boolean) => void
   >();
-  private dialogRef: MatDialogRef<unknown> | null = null;
-  private stopModalListeners: (() => void) | null = null;
-  private selectOpen = false;
   private readonly listener = () => this.onPopState();
   private readonly fragmentState = signal(this.window?.location.hash ?? '');
   private readonly activeState = signal<LayerId | null>(null);
@@ -54,7 +60,7 @@ export class LayerController implements OnDestroy {
   /** Current URL fragment, including the leading `#` (empty when none). */
   readonly fragment = this.fragmentState.asReadonly();
 
-  /** The open overlay, `null` when none; only one overlay is active at a time. */
+  /** The topmost open overlay, `null` when none. */
   readonly active = this.activeState.asReadonly();
 
   constructor() {
@@ -74,17 +80,30 @@ export class LayerController implements OnDestroy {
     return true;
   }
 
-  /** Open an overlay: inert page, scroll lock and one history entry. False if one is already open. */
+  /**
+   * Open an overlay: inert page, scroll lock and one history entry. False if one is already open,
+   * except the Privacy notice, which may stack above the Contact composer.
+   */
   open(overlay: LayerId): boolean {
     const view = this.window;
-    if (!view || this.activeState() !== null) return false;
+    if (!view || !this.canOpen(overlay)) return false;
     const modal = isModalLayer(overlay);
     const component =
       modal && Object.hasOwn(this.components, overlay) ? this.components[overlay] : null;
     if (modal && (!component || !MODAL_LAYERS[overlay])) return false;
+    const below = this.frames.at(-1);
+    if (below) below.selectOpen = false;
+    const frame: Frame = {
+      overlay,
+      dialogRef: null,
+      inertElements: [],
+      stopModalListeners: null,
+      selectOpen: false,
+    };
+    this.frames.push(frame);
     this.activeState.set(overlay);
-    this.lockPage(overlay);
-    if (modal && component) this.openDialog(overlay, component);
+    this.lockPage(frame);
+    if (modal && component) this.openDialog(frame, overlay, component);
     this.enqueue((done) => {
       view.history.pushState({ [LAYER_STATE_KEY]: overlay }, '');
       done();
@@ -93,14 +112,15 @@ export class LayerController implements OnDestroy {
   }
 
   /**
-   * Close an overlay. Inert and scroll lock are released at once so focus can move; the history
-   * entry is then consumed by a guarded `history.back()` that later operations wait for.
+   * Close the topmost overlay. Inert and scroll lock are released at once so focus can move; the
+   * history entry is then consumed by a guarded `history.back()` that later operations wait for.
    */
   close(overlay: LayerId): boolean {
     const view = this.window;
-    if (!view || this.activeState() !== overlay) return false;
-    this.releasePage();
-    this.closeDialog();
+    const frame = this.frames.at(-1);
+    if (!view || !frame || frame.overlay !== overlay) return false;
+    this.releaseFrame(frame);
+    this.closeDialog(frame);
     this.enqueue((done) => {
       if (!this.ownsCurrentEntry(overlay)) {
         done();
@@ -137,8 +157,10 @@ export class LayerController implements OnDestroy {
 
   ngOnDestroy(): void {
     this.window?.removeEventListener('popstate', this.listener);
-    this.releasePage();
-    this.closeDialog();
+    for (let frame = this.frames.at(-1); frame; frame = this.frames.at(-1)) {
+      this.releaseFrame(frame);
+      this.closeDialog(frame);
+    }
     this.backHandlers.clear();
     this.dismissHandlers.clear();
   }
@@ -151,14 +173,24 @@ export class LayerController implements OnDestroy {
       pending();
       return;
     }
-    const overlay = this.activeState();
-    if (overlay === null) return;
-    this.releasePage();
-    this.closeDialog();
-    for (const handler of [...this.backHandlers]) handler(overlay);
+    const frame = this.frames.at(-1);
+    if (!frame) return;
+    this.releaseFrame(frame);
+    this.closeDialog(frame);
+    for (const handler of [...this.backHandlers]) handler(frame.overlay);
+  }
+
+  private canOpen(overlay: LayerId): boolean {
+    if (this.frames.length === 0) return true;
+    return (
+      this.frames.length === 1 &&
+      this.frames[0].overlay === 'contact-composer' &&
+      overlay === 'privacy-notice'
+    );
   }
 
   private openDialog(
+    frame: Frame,
     overlay: ModalLayerId,
     component: NonNullable<(typeof this.components)[ModalLayerId]>,
   ): void {
@@ -178,70 +210,90 @@ export class LayerController implements OnDestroy {
       autoFocus: definition.autoFocus,
       scrollStrategy: this.overlay.scrollStrategies.noop(),
       maxWidth: '100vw',
-      height: '100%',
-      position: { top: '0', right: '0' },
+      height: definition.height,
+      position: definition.position,
       enterAnimationDuration: 0,
       exitAnimationDuration: 0,
     });
-    this.dialogRef = ref;
-    const stopBackdrop = ref.backdropClick().subscribe(() => this.dismiss(overlay, 'scrim'));
-    const stopKeys = this.trackModalKeys(overlay);
-    this.stopModalListeners = () => {
+    frame.dialogRef = ref;
+    const stopBackdrop = ref.backdropClick().subscribe(() => this.dismiss(frame, 'scrim'));
+    const stopKeys = this.trackModalKeys(frame);
+    frame.stopModalListeners = () => {
       stopBackdrop.unsubscribe();
       stopKeys();
     };
     ref.afterClosed().subscribe(() => {
-      if (this.dialogRef !== ref) return;
+      if (frame.dialogRef !== ref) return;
       // Closed from outside the controller (for example its component was destroyed).
-      this.dialogRef = null;
-      this.stopModalListeners?.();
-      this.stopModalListeners = null;
-      if (this.activeState() !== overlay) return;
-      this.close(overlay);
-      for (const handler of [...this.backHandlers]) handler(overlay);
+      frame.dialogRef = null;
+      frame.stopModalListeners?.();
+      frame.stopModalListeners = null;
+      const index = this.frames.indexOf(frame);
+      if (index === -1) return;
+      if (index !== this.frames.length - 1) {
+        // A lower dialog went away under the notice: the page stays inert until the notice closes.
+        this.frames[index + 1].inertElements.push(...frame.inertElements);
+        frame.inertElements = [];
+        this.releaseFrame(frame);
+        return;
+      }
+      this.close(frame.overlay);
+      for (const handler of [...this.backHandlers]) handler(frame.overlay);
     });
   }
 
-  private closeDialog(): void {
-    const ref = this.dialogRef;
-    this.dialogRef = null;
-    this.stopModalListeners?.();
-    this.stopModalListeners = null;
-    this.selectOpen = false;
+  private closeDialog(frame: Frame): void {
+    const ref = frame.dialogRef;
+    frame.dialogRef = null;
+    frame.stopModalListeners?.();
+    frame.stopModalListeners = null;
+    frame.selectOpen = false;
     ref?.close();
   }
 
-  private dismiss(overlay: LayerId, reason: DismissReason, selectOpen = false): void {
-    if (this.activeState() !== overlay) return;
-    for (const handler of [...this.dismissHandlers]) handler(overlay, reason, selectOpen);
+  private dismiss(frame: Frame, reason: DismissReason, selectOpen = false): void {
+    if (this.frames.at(-1) !== frame) return;
+    for (const handler of [...this.dismissHandlers]) handler(frame.overlay, reason, selectOpen);
   }
 
   // Esc and the open state of native `<select>` popups, which the page cannot read directly.
-  private trackModalKeys(overlay: LayerId): () => void {
+  // Only the topmost frame reacts, so a lower dialog never sees keys meant for the one above.
+  private trackModalKeys(frame: Frame): () => void {
     const doc = this.document;
+    const isTop = () => this.frames.at(-1) === frame;
     const isSelect = (event: Event) => (event.target as Element | null)?.tagName === 'SELECT';
     const onMouseDown = (event: MouseEvent) => {
-      if (isSelect(event) && event.button === 0) this.selectOpen = !this.selectOpen;
-      else if (this.selectOpen) this.selectOpen = false;
+      if (!isTop()) return;
+      // A scrim press must not blur the dialog: the CDK would otherwise pull focus back into it
+      // after the dismissal already returned focus to the invoker.
+      if (
+        event.button === 0 &&
+        (event.target as Element | null)?.classList?.contains('cdk-overlay-backdrop')
+      ) {
+        event.preventDefault();
+      }
+      if (isSelect(event) && event.button === 0) frame.selectOpen = !frame.selectOpen;
+      else if (frame.selectOpen) frame.selectOpen = false;
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTop()) return;
       if (event.key === 'Escape') {
-        const selectOpen = this.selectOpen;
-        this.selectOpen = false;
-        this.dismiss(overlay, 'escape', selectOpen);
+        const selectOpen = frame.selectOpen;
+        frame.selectOpen = false;
+        this.dismiss(frame, 'escape', selectOpen);
       } else if (isSelect(event)) {
         const opens =
           SELECT_OPEN_KEYS.has(event.key) ||
           (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp'));
-        this.selectOpen = opens ? !this.selectOpen : false;
+        frame.selectOpen = opens ? !frame.selectOpen : false;
       }
     };
     // Browsers may hand Esc to the native popup: only the keyup reaches the page.
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') this.selectOpen = false;
+      if (isTop() && event.key === 'Escape') frame.selectOpen = false;
     };
     const clearSelect = (event: Event) => {
-      if (isSelect(event)) this.selectOpen = false;
+      if (isTop() && isSelect(event)) frame.selectOpen = false;
     };
     doc.addEventListener('mousedown', onMouseDown, true);
     doc.addEventListener('keydown', onKeyDown, true);
@@ -266,23 +318,34 @@ export class LayerController implements OnDestroy {
     );
   }
 
-  private lockPage(overlay: LayerId): void {
+  private lockPage(frame: Frame): void {
+    const overlay = frame.overlay;
     // A modal puts everything but the CDK overlay container out of reach; the menu only the page body.
-    const targets = isModalLayer(overlay)
-      ? Array.from(this.document.body.children).filter(
-          (element) => !element.matches(OVERLAY_CONTAINER_SELECTOR),
-        )
-      : Array.from(this.document.querySelectorAll(INERT_SELECTOR));
-    this.inertElements = targets.filter((element) => !element.hasAttribute('inert'));
-    for (const element of this.inertElements) element.setAttribute('inert', '');
+    // A modal above another one puts the dialogs already in the container out of reach instead.
+    let targets: Element[];
+    if (this.frames.length > 1) {
+      targets = Array.from(this.document.querySelector(OVERLAY_CONTAINER_SELECTOR)?.children ?? []);
+    } else if (isModalLayer(overlay)) {
+      targets = Array.from(this.document.body.children).filter(
+        (element) => !element.matches(OVERLAY_CONTAINER_SELECTOR),
+      );
+    } else {
+      targets = Array.from(this.document.querySelectorAll(INERT_SELECTOR));
+    }
+    frame.inertElements = targets.filter((element) => !element.hasAttribute('inert'));
+    for (const element of frame.inertElements) element.setAttribute('inert', '');
     this.document.documentElement.setAttribute('data-kva-layer', overlay);
   }
 
-  private releasePage(): void {
-    for (const element of this.inertElements) element.removeAttribute('inert');
-    this.inertElements = [];
-    this.document.documentElement.removeAttribute('data-kva-layer');
-    this.activeState.set(null);
+  private releaseFrame(frame: Frame): void {
+    for (const element of frame.inertElements) element.removeAttribute('inert');
+    frame.inertElements = [];
+    const index = this.frames.indexOf(frame);
+    if (index !== -1) this.frames.splice(index, 1);
+    const top = this.frames.at(-1);
+    if (top) this.document.documentElement.setAttribute('data-kva-layer', top.overlay);
+    else this.document.documentElement.removeAttribute('data-kva-layer');
+    this.activeState.set(top?.overlay ?? null);
   }
 
   // History operations run one at a time, in request order, even when re-entered; an operation

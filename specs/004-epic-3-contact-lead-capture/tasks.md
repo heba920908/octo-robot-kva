@@ -1,4 +1,4 @@
-# Tasks: Epic 3, US12 / BMAD Story 3.1
+# Tasks: Epic 3, US12 / BMAD Story 3.1 and US13 / BMAD Story 3.2
 
 The story is authorized by its approved BMAD story spec. Test first.
 
@@ -17,3 +17,18 @@ The story is authorized by its approved BMAD story spec. Test first.
 | AC2        | T301, T303 |
 | AC3        | T304-T306  |
 | AC4        | T303, T306 |
+
+## US13 - Privacy Notice Dialog
+
+- [x] T311 [US13] Test first then add behaviors/privacy-notice.behavior.ts/.spec.ts and JSONL flow log (AC1).
+- [x] T312 [US13] Test first then turn core/layers/layers.ts into a frame stack (Privacy notice over Contact composer only) and add the privacy-notice definition to overlay-components.ts (AC3).
+- [x] T313 [US13] Test first then add core/contact/privacy-notice-cta.ts with spec (AC1-AC3).
+- [x] T314 [US13] Add features/privacy/privacy-dialog, register it in app.config.ts, add .kva-privacy-panel styles (AC2).
+- [x] T315 [US13] Wire the Footer link and the composer "Leer el Aviso de privacidad" link and update their specs (AC2, AC3).
+- [x] T316 [US13] Extend verify-static-build.mjs and template-content.spec.ts; full gates and browser matrix.
+
+| Acceptance | Tasks      |
+| ---------- | ---------- |
+| AC1        | T311, T313 |
+| AC2        | T314-T316  |
+| AC3        | T312, T315 |

@@ -9,6 +9,10 @@ export const COMPOSER_EMAIL_ID = 'composer-email';
 export const COMPOSER_TITLE_ID = 'composer-title';
 export const COMPOSER_INTRO_ID = 'composer-intro';
 
+/** Ids of the privacy notice heading and scrolling body; the dialog is labelled by the title and focuses the body. */
+export const PRIVACY_TITLE_ID = 'privacy-title';
+export const PRIVACY_BODY_ID = 'privacy-body';
+
 /** Static dialog presentation per modal; `core/layers` alone turns this into dialog config. */
 export interface ModalLayerDefinition {
   readonly panelClass: string;
@@ -16,6 +20,10 @@ export interface ModalLayerDefinition {
   readonly autoFocus: string;
   readonly labelledBy: string;
   readonly describedBy: string | null;
+  /** Corner anchors for the dialog; omitted means centered. */
+  readonly position?: { readonly top?: string; readonly right?: string };
+  /** Fixed dialog height; omitted lets the panel size itself. */
+  readonly height?: string;
 }
 
 export const MODAL_LAYERS: Readonly<Partial<Record<ModalLayerId, ModalLayerDefinition>>> =
@@ -26,6 +34,15 @@ export const MODAL_LAYERS: Readonly<Partial<Record<ModalLayerId, ModalLayerDefin
       autoFocus: `#${COMPOSER_EMAIL_ID}`,
       labelledBy: COMPOSER_TITLE_ID,
       describedBy: COMPOSER_INTRO_ID,
+      position: { top: '0', right: '0' },
+      height: '100%',
+    },
+    'privacy-notice': {
+      panelClass: 'kva-privacy-panel',
+      backdropClass: 'kva-scrim',
+      autoFocus: `#${PRIVACY_BODY_ID}`,
+      labelledBy: PRIVACY_TITLE_ID,
+      describedBy: null,
     },
   });
 

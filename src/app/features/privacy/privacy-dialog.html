@@ -1,0 +1,23 @@
+<div class="dialog">
+  <h2 [id]="titleId" class="dialog-title kva-type-h2">{{ notice.title }}</h2>
+  <div
+    [id]="bodyId"
+    class="dialog-body"
+    role="region"
+    tabindex="0"
+    [attr.aria-labelledby]="titleId"
+  >
+    @for (section of notice.sections; track section.id) {
+      <h3 class="kva-type-h3">{{ section.heading }}</h3>
+      @for (paragraph of section.paragraphs; track $index) {
+        <p class="kva-type-body">{{ paragraph }}</p>
+      }
+    }
+  </div>
+  <div class="dialog-bar">
+    <button type="button" class="dialog-close" (click)="close()">
+      <span>{{ closeLabel }}</span>
+      <mat-icon svgIcon="close" aria-hidden="true" />
+    </button>
+  </div>
+</div>

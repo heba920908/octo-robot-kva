@@ -97,7 +97,18 @@
   padding-block: var(--kva-spacing-1);
 }
 
+.composer-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kva-spacing-target-min);
+  color: var(--kva-color-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: var(--kva-spacing-1);
+}
+
 .composer-close:focus-visible,
+.composer-link:focus-visible,
 .composer-control:focus-visible,
 .composer-check:focus-visible {
   outline: var(--kva-component-focus-ring-on-light-width) solid var(--kva-color-focus-on-light);

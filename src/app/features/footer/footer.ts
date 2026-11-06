@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { ContentFacade } from '../../core/content/content-facade';
 import { buildDirectMailtoLink, buildTelLink } from '../../core/contact/contact-links';
+import { PrivacyNoticeCta } from '../../core/contact/privacy-notice-cta';
 
 @Component({
   selector: 'app-footer',
@@ -27,4 +36,15 @@ export class Footer {
     year: this.site.footerYear,
   });
   protected readonly privacyLabel = this.content.format('footerPrivacy');
+  protected readonly enhanced = signal(false);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const privacy = inject(PrivacyNoticeCta);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      destroyRef.onDestroy(privacy.listen(host));
+      this.enhanced.set(true);
+    });
+  }
 }

@@ -20,6 +20,9 @@ Pattern sources: `service-card-disclosure.behavior.ts` (model), `core/layers/lay
   `core/contact/{contact-draft,contact-cta}.ts`, `features/contact/contact-composer.*`,
   `features/{header,hero,contact}`, `app.config.ts`, `styles.scss`, `styles/_theme.scss`,
   `scripts/verify-static-build.mjs`.
+- US13: `behaviors/privacy-notice.behavior.ts`, `core/layers/{overlay-components,layers}.ts` (frame stack),
+  `core/contact/privacy-notice-cta.ts`, `features/privacy/privacy-dialog.*`, `features/footer`,
+  `features/contact/contact-composer.*`, `app.config.ts`, `styles.scss`, `scripts/verify-static-build.mjs`.
 
 ## Execution order
 

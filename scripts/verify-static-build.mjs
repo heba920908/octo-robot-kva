@@ -234,6 +234,12 @@ if (existsSync(indexPath)) {
   check(/<section[^>]+id="aviso"/i.test(html), 'Privacy notice section #aviso must be prerendered');
   check(/<a[^>]+href="#aviso"/i.test(html), 'Footer must link to #aviso');
   check(
+    !/data-privacy-cta|footer-privacy-link|composer-privacy-link|id="privacy-(?:title|body)"|privacy-dialog|kva-privacy-panel/i.test(
+      html,
+    ),
+    'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+  );
+  check(
     /<a[^>]+href="mailto:proyectos1@kvainstalaciones\.mx\?subject=%5Bkvainstalaciones\.mx%5D%20Contacto"/i.test(
       html,
     ),
