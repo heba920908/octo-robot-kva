@@ -358,6 +358,33 @@ describe('production validation exclusion (AC5)', () => {
       'Prerendered #servicios must not hide any Sub-service list or item',
     ],
     [
+      'a prerendered aria-haspopup on a contact CTA',
+      (html: string) =>
+        html.replace('class="header-cta" href', 'class="header-cta" aria-haspopup="dialog" href'),
+      'Prerendered contact CTAs must not carry aria-haspopup',
+    ],
+    [
+      'prerendered Contact composer markup',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><div id="composer-email"></div>'),
+      'Prerendered HTML must not contain Contact composer markup',
+    ],
+    [
+      'a prerendered contact-CTA hook',
+      (html: string) =>
+        html.replace('<a class="header-cta"', '<a data-contact-cta="header" class="header-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'the tagged mailto on the Contact button',
+      (html: string) =>
+        html.replace(
+          '<a class="contact-cta" href="mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto">',
+          '<a class="contact-cta" href="#contacto">',
+        ),
+      'Contact CTA link must be prerendered in #contacto',
+    ],
+    [
       'the Hero secondary CTA to #servicios',
       (html: string) => html.replace('<a href="#servicios">Ver servicios</a>', ''),
       'Header and Hero must link to the rendered #servicios section',

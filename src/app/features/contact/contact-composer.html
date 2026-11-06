@@ -1,0 +1,58 @@
+<div class="composer">
+  <div class="composer-bar">
+    <h2 [id]="titleId" class="composer-title kva-type-h2">{{ title }}</h2>
+    <button type="button" class="composer-close" (click)="close()">
+      <span>{{ closeLabel }}</span>
+      <mat-icon svgIcon="close" aria-hidden="true" />
+    </button>
+  </div>
+  <p [id]="introId" class="composer-intro kva-type-body">{{ intro }}</p>
+  <p class="composer-note kva-type-small">{{ requiredNote }}</p>
+  <div class="composer-form">
+    <div class="composer-field">
+      <label class="kva-type-field-label" [for]="emailId">{{ emailLabel }}</label>
+      <input
+        class="composer-control"
+        [id]="emailId"
+        name="email"
+        type="email"
+        autocomplete="email"
+        inputmode="email"
+        required
+        [attr.aria-describedby]="hintId"
+        [value]="draft.email()"
+        (input)="onEmail($event)"
+      />
+      <p [id]="hintId" class="composer-hint kva-type-small">{{ emailHint }}</p>
+    </div>
+    <div class="composer-field">
+      <label class="kva-type-field-label" [for]="serviceId">{{ serviceLabel }}</label>
+      <select
+        class="composer-control"
+        [id]="serviceId"
+        name="service"
+        required
+        (change)="onService($event)"
+      >
+        <option value="" [selected]="selectedService() === ''">{{ serviceEmpty }}</option>
+        @for (service of services; track service.id) {
+          <option [value]="service.id" [selected]="selectedService() === service.id">
+            {{ service.name }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="composer-consent">
+      <input
+        class="composer-check"
+        [id]="consentId"
+        name="consent"
+        type="checkbox"
+        required
+        [checked]="draft.consent()"
+        (change)="onConsent($event)"
+      />
+      <label class="kva-type-body" [for]="consentId">{{ consentLabel }}</label>
+    </div>
+  </div>
+</div>

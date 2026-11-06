@@ -1,0 +1,105 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  min-height: 100%;
+  color: var(--kva-component-contact-composer-text-color);
+  background-color: var(--kva-component-contact-composer-background-color);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kva-spacing-4);
+  padding: var(--kva-component-contact-composer-padding);
+}
+
+.composer-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kva-spacing-4);
+}
+
+.composer-title,
+.composer-intro,
+.composer-note,
+.composer-hint {
+  margin: 0;
+}
+
+.composer-hint {
+  color: var(--kva-color-muted);
+}
+
+.composer-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--kva-spacing-2);
+  min-height: var(--kva-spacing-target-min);
+  padding: 0 var(--kva-spacing-3);
+  border: var(--kva-component-button-secondary-outline-width) solid
+    var(--kva-component-button-secondary-outline-stroke-color);
+  color: var(--kva-component-button-secondary-text-color);
+  background-color: var(--kva-component-button-secondary-background-color);
+  font-family: var(--kva-component-button-secondary-font-family), 'Outfit Fallback', sans-serif;
+  font-size: var(--kva-component-button-secondary-font-size);
+  font-weight: var(--kva-component-button-secondary-font-weight);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.composer-close:hover {
+  background-color: var(--kva-component-button-secondary-hover-background-color);
+}
+
+.composer-form,
+.composer-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kva-spacing-2);
+}
+
+.composer-form {
+  gap: var(--kva-spacing-6);
+}
+
+.composer-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--kva-component-text-field-min-height);
+  padding: var(--kva-component-text-field-padding);
+  border: var(--kva-component-text-field-outline-width) solid
+    var(--kva-component-text-field-outline-stroke-color);
+  border-radius: 0;
+  color: var(--kva-component-text-field-text-color);
+  background-color: var(--kva-component-text-field-background-color);
+  font-family: var(--kva-component-text-field-font-family), 'Outfit Fallback', sans-serif;
+  font-size: var(--kva-component-text-field-font-size);
+  line-height: var(--kva-component-text-field-line-height);
+}
+
+.composer-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kva-spacing-3);
+}
+
+.composer-check {
+  flex: none;
+  width: var(--kva-component-checkbox-size);
+  height: var(--kva-component-checkbox-size);
+  margin: 0;
+  accent-color: var(--kva-component-checkbox-checked-background-color);
+}
+
+.composer-consent label {
+  padding-block: var(--kva-spacing-1);
+}
+
+.composer-close:focus-visible,
+.composer-control:focus-visible,
+.composer-check:focus-visible {
+  outline: var(--kva-component-focus-ring-on-light-width) solid var(--kva-color-focus-on-light);
+  outline-offset: var(--kva-spacing-rule-medium);
+}

@@ -221,6 +221,16 @@ if (existsSync(indexPath)) {
       ),
     'Contact CTA link must be prerendered in #contacto',
   );
+  check(
+    !/aria-haspopup=/i.test(html),
+    'Prerendered contact CTAs must not carry aria-haspopup (it is added after hydration)',
+  );
+  check(
+    !/data-contact-cta|id="composer-|composerTitle|mat-mdc-dialog|cdk-overlay-container/i.test(
+      html,
+    ),
+    'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+  );
   check(/<section[^>]+id="aviso"/i.test(html), 'Privacy notice section #aviso must be prerendered');
   check(/<a[^>]+href="#aviso"/i.test(html), 'Footer must link to #aviso');
   check(

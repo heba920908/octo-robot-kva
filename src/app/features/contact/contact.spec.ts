@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { appConfig } from '../../app.config';
 import { copyAddress } from '../../behaviors/copy-address.behavior';
 import { directContactLinks } from '../../behaviors/direct-contact-links.behavior';
+import { ContactCta } from '../../core/contact/contact-cta';
 import { ContentFacade } from '../../core/content/content-facade';
 import { siteContent } from '../../core/content/site.content';
 import {
@@ -110,8 +111,56 @@ describe('Contact section (#contacto) (1.6-AC-02..06)', () => {
       'mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto',
     );
     expect(ctaLink.textContent?.trim()).toBe('Cotiza tu proyecto');
-    expect(ctaLink.hasAttribute('aria-haspopup')).toBe(false);
     expect(links).toHaveLength(3);
+  });
+
+  it('keeps the tagged mailto button plain before hydration and opens the composer after it (3.1-AC-03)', async () => {
+    const { fixture, element } = await renderContact();
+    const cta = element.querySelector('a.contact-cta') as HTMLAnchorElement;
+    const mailto =
+      'mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto';
+
+    expect(cta.getAttribute('href')).toBe(mailto);
+    expect(cta.id).toBe('contact-cta');
+    expect(cta.dataset['contactCta']).toBe('contact-section');
+    expect(cta.getAttribute('aria-haspopup')).toBe('dialog');
+
+    (fixture.componentInstance as unknown as { enhanced: { set(v: boolean): void } }).enhanced.set(
+      false,
+    );
+    fixture.detectChanges();
+    expect(cta.getAttribute('href')).toBe(mailto);
+    expect(cta.hasAttribute('id')).toBe(false);
+    expect(cta.hasAttribute('data-contact-cta')).toBe(false);
+    expect(cta.hasAttribute('aria-haspopup')).toBe(false);
+  });
+
+  it('asks the contact-cta adapter to open on a plain click and leaves modified clicks native (3.1-AC-03)', async () => {
+    const { element } = await renderContact();
+    const adapter = TestBed.inject(ContactCta);
+    const request = vi.spyOn(adapter, 'request').mockReturnValue(true);
+    const cta = element.querySelector('a.contact-cta') as HTMLAnchorElement;
+    document.body.appendChild(element);
+
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    cta.dispatchEvent(plain);
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    // Stop jsdom from really following the mailto link once the verdict is recorded.
+    let preventedByCta = true;
+    document.addEventListener(
+      'click',
+      (clicked) => {
+        preventedByCta = clicked.defaultPrevented;
+        clicked.preventDefault();
+      },
+      { once: true },
+    );
+    cta.dispatchEvent(modified);
+
+    expect(request).toHaveBeenCalledExactlyOnceWith('contact-section');
+    expect(plain.defaultPrevented).toBe(true);
+    expect(preventedByCta).toBe(false);
+    element.remove();
   });
 
   it('omits missing contact name or phone without leaving empty wrappers or gaps (1.6-AC-02)', async () => {

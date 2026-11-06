@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
+import { ContactCta } from '../../core/contact/contact-cta';
 import { ContentFacade } from '../../core/content/content-facade';
 import { MobileMenu } from '../../core/navigation/mobile-menu';
 import {
@@ -36,6 +37,7 @@ export class Header {
   private readonly content = inject(ContentFacade);
   private readonly navigation = inject(SectionNavigation);
   private readonly menu = inject(MobileMenu);
+  private readonly contact = inject(ContactCta);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
   private readonly document = inject(DOCUMENT);
@@ -111,7 +113,9 @@ export class Header {
       observe();
     };
 
-    // The menu listener goes first so a link choice closes the menu before navigation scrolls.
+    // The CTA listener goes first so a handled click is already prevented for navigation, and the
+    // menu listener precedes navigation so a link choice closes the menu before it scrolls.
+    this.destroyRef.onDestroy(this.contact.listen(this.host.nativeElement));
     this.destroyRef.onDestroy(this.menu.listen(this.host.nativeElement));
     this.destroyRef.onDestroy(this.navigation.listen(this.host.nativeElement));
     this.enhanced.set(true);

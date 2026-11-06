@@ -49,3 +49,13 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-collapsible-sub-service-lists-on-mobile.md`
   summary: Raise or remove the 5 s timeout of "matches every real original, candidate, budget and editorial alt without fabrication" in `images.content.spec.ts`.
   evidence: Intermittent timeout under the full parallel suite (1 of 3 runs on merged epic-2); passes alone and on the Epic 1 baseline. Pre-existing test; the suite grew by about 80 tests.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Make the composer's form semantics (`<form novalidate>`, `aria-required`) and a first-tabbable `autoFocus` fallback part of Story 3.3.
+  evidence: The shell has no validation yet; the email id is guaranteed by `COMPOSER_EMAIL_ID` today.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Late-added `document.body` children (after the modal inert snapshot) stay reachable, and a late Menu-close `popstate` could close a just-opened composer.
+  evidence: Unverified (maybe-false, medium if true); settle with a browser test that adds a body child while open and delays the menu `history.back()` traversal.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Focus has no fallback when the invoker is hidden at close (e.g. `menu-toggle` after a resize past the breakpoint).
+  evidence: `effects.focus` returns false and focus drops to the document; needs a resize-while-open browser check.

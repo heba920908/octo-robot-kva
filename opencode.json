@@ -10,6 +10,11 @@
       "type": "local",
       "command": ["npx", "-y", "@playwright/mcp@latest"],
       "enabled": true
+    },
+    "opengroup-gitlab": {
+      "enabled": false,
+      "type": "local",
+      "command": ["npx", "-y", "@zereight/mcp-gitlab@latest"]
     }
   }
 }

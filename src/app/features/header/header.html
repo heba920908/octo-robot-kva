@@ -38,13 +38,24 @@
         }
       </ul>
       @if (showCta) {
-        <a class="header-cta header-cta-sheet" href="#contacto" data-section-target="contacto">{{
-          ctaLabel
-        }}</a>
+        <a
+          class="header-cta header-cta-sheet"
+          href="#contacto"
+          [attr.data-contact-cta]="enhanced() ? 'header-sheet' : null"
+          [attr.aria-haspopup]="enhanced() ? 'dialog' : null"
+          >{{ ctaLabel }}</a
+        >
       }
     </nav>
     @if (showCta) {
-      <a class="header-cta" href="#contacto" data-section-target="contacto">
+      <a
+        class="header-cta"
+        href="#contacto"
+        data-section-target="contacto"
+        [attr.id]="enhanced() ? 'header-cta' : null"
+        [attr.data-contact-cta]="enhanced() ? 'header' : null"
+        [attr.aria-haspopup]="enhanced() ? 'dialog' : null"
+      >
         <span class="header-cta-full">{{ ctaLabel }}</span>
         <span class="header-cta-short">{{ ctaShortLabel }}</span>
       </a>
