@@ -59,7 +59,7 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
     expect(title.textContent?.trim()).toBe('Red Ambiental');
     expect(element.querySelector('.detail-service')?.textContent?.trim()).toBe('Instalaciones');
     expect(element.querySelector('.detail-badge')?.textContent?.trim()).toBe('Ejemplo Ilustrativo');
-    expect(element.querySelector('.detail-photo img')?.getAttribute('alt')).toBe(
+    expect(element.querySelector('app-project-carousel img')?.getAttribute('alt')).toBe(
       'Una oficina con luz natural',
     );
     expect(
@@ -78,7 +78,7 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
     expect(
       element
         .querySelector('.detail-title-block')
-        ?.compareDocumentPosition(element.querySelector('.detail-photo')!),
+        ?.compareDocumentPosition(element.querySelector('app-project-carousel')!),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
@@ -97,7 +97,7 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
     expect(element.querySelector('dl')).toBeNull();
     expect(element.querySelector('.detail-badge')).toBeNull();
     expect(element.querySelector('.detail-field')).toBeNull();
-    expect(element.querySelector('.detail-photo')).toBeNull();
+    expect(element.querySelector('app-project-carousel')).toBeNull();
   });
 
   it('resolves a typed overlay project from the facade without needing a component input', () => {

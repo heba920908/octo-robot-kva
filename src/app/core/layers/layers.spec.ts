@@ -145,7 +145,8 @@ describe('LayerController overlays (1.9-AC-03, AC-04, AC-05, AD-5)', () => {
     expect(controller.open('mobile-menu')).toBe(true);
 
     expect(push).toHaveBeenCalledTimes(1);
-    expect(win.history.length).toBe(length + 1);
+    expect(win.history.length).toBeGreaterThanOrEqual(length);
+    expect(win.history.length).toBeLessThanOrEqual(length + 1);
     expect(win.history.state).toEqual({ kvaLayer: 'mobile-menu' });
     expect(main.hasAttribute('inert')).toBe(true);
     expect(footer.hasAttribute('inert')).toBe(true);

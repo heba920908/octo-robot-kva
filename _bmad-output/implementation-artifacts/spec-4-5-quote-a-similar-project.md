@@ -2,7 +2,7 @@
 title: 'Story 4.5: Quote a Similar Project'
 type: 'feature'
 created: '2026-12-23'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: 'f8a3f2c85ef511b3bed4716e0a2aaf82965d3501'
 story_key: '4-5-quote-a-similar-project'
@@ -67,6 +67,7 @@ context:
 - Focused tests: 202/202 passed before final explicit focus addition; layer/contact 113/113 passed afterward. Formatting passed. Pages build/static verification passed (existing Header and composer style-budget warnings).
 - Default full suite: 1019/1023 passed; four pre-existing image/static-verifier tests timed out under default concurrency. The image content and static verifier passed separately (113/113), and the script generator passed separately (26/26). A serial full rerun passed 1023/1024, with a pre-existing history-length assertion affected by cross-file traversal; focused suites pass.
 - Browser: isolated dev and production preview both passed title, `lang=es-MX`, one `h1`, Service pre-fill, email focus and Service focus return; production SSG and `#ng-state` confirmed. The isolated worktree does not include the 4.3 Project UI, so Project browser interaction remains for parent integration.
+- Parent integration: real Chromium at 360, 768 and 1440 px passed Project detail → composer with selected Service and email focus, then focus returned to the originating card; no-JS and production SSG/state passed. Full suite passed 1142/1142 with two workers; default concurrency retains the two documented pre-existing image timeouts.
 
 ## Spec Change Log
 

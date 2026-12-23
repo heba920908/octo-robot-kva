@@ -26,6 +26,13 @@
       </div>
     </div>
     <div class="projects-wrap">
+      <app-project-filter
+        [services]="filterServices()"
+        [active]="selectedService()"
+        [enhanced]="enhanced()"
+        [count]="cards().length"
+        (selected)="selectedService.set($event)"
+      />
       <ng-content />
       <div class="projects-grid">
         @for (card of cards(); track card.project.id) {

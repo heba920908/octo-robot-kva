@@ -114,6 +114,10 @@ if (existsSync(indexPath)) {
     'Header must link to #servicios',
   );
   check(
+    /<a\b(?=[^>]*\bhref="#proyectos")(?=[^>]*\bclass="[^"]*header-link)[^>]*>/i.test(headerRegion),
+    'Header must link to #proyectos',
+  );
+  check(
     (headerRegion.match(/<nav\b/gi) ?? []).length === 1 &&
       /<nav\b(?=[^>]*\bid="menu-movil")(?=[^>]*\baria-label="Secciones")[^>]*>/i.test(headerRegion),
     'Header must prerender one nav#menu-movil named "Secciones"',
@@ -185,6 +189,26 @@ if (existsSync(indexPath)) {
     (html.match(/<a\b(?=[^>]*\bhref="#servicios")[^>]*>/gi) ?? []).length >= 2 &&
       /<a\b(?=[^>]*\bhref="#servicios")[^>]*>\s*Ver servicios\s*<\/a>/i.test(heroSection),
     'Header and Hero must link to the rendered #servicios section',
+  );
+  const projectsSection =
+    html.match(/<section[^>]+id="proyectos"[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? '';
+  check(projectsSection.length > 0, 'Projects section #proyectos must be prerendered');
+  check(
+    /<h2[^>]*id="proyectos-title"[^>]*>Proyectos<\/h2>/i.test(projectsSection),
+    'Projects section h2 title must be prerendered',
+  );
+  check(
+    (projectsSection.match(/<article\b/gi) ?? []).length === 9 &&
+      (projectsSection.match(/<h3\b/gi) ?? []).length === 9,
+    'All nine Project titles must be prerendered in article headings',
+  );
+  check(
+    !/<button\b|\baria-haspopup=|\bdata-project-id=/i.test(projectsSection),
+    'Prerendered Projects must remain readable without buttons or detail hooks',
+  );
+  check(
+    !/project-detail-title|kva-project(?:-detail)?-panel|project-carousel/i.test(html),
+    'Prerendered HTML must not contain Project detail or carousel markup',
   );
   check(
     /<link\b(?=[^>]*\brel="preload")(?=[^>]*\bas="image")(?=[^>]*\bimagesrcset="[^"]*cover-blueprint-tools)(?=[^>]*\bfetchpriority="high")[^>]*>/i.test(

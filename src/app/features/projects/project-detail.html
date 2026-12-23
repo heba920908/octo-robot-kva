@@ -21,14 +21,8 @@
       }
     </header>
     <div class="detail-content">
-      @if (firstPhoto(); as photo) {
-        <div class="detail-photo">
-          <app-responsive-image
-            [image]="photo"
-            [priority]="true"
-            sizes="(min-width: 1024px) 630px, 100vw"
-          />
-        </div>
+      @if (photos().length) {
+        <app-project-carousel [photos]="photos()" [title]="item.title" />
       }
       <div class="detail-information">
         @if (scope()) {

@@ -57,6 +57,11 @@ export class ProjectDetailController implements OnDestroy {
     return this.dispatch({ type: 'close-button' });
   }
 
+  /** Clear detail ownership after another controller has replaced its layer. */
+  release(): void {
+    this.state.set({ kind: 'closed' });
+  }
+
   /** Register a quote integration; the returned cleanup only unregisters its own callback. */
   setQuoteCallback(callback: ProjectQuoteCallback | null): () => void {
     this.quoteCallback = callback;

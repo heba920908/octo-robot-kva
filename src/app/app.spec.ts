@@ -92,7 +92,9 @@ describe('App', () => {
     expect(main.children[1].tagName).toBe('APP-SERVICES');
     expect(main.querySelector('app-services section#servicios')).not.toBeNull();
     expect(main.querySelectorAll('app-services article')).toHaveLength(4);
-    expect(main.children[2].tagName).toBe('APP-CONTACT');
+    expect(main.children[2].tagName).toBe('APP-PROJECTS');
+    expect(main.querySelector('app-projects section#proyectos')).not.toBeNull();
+    expect(main.children[3].tagName).toBe('APP-CONTACT');
     expect(contact).not.toBeNull();
     expect(contact.querySelector('section#contacto')).not.toBeNull();
     expect(contact.nextElementSibling).toBe(privacy);
@@ -114,5 +116,19 @@ describe('App', () => {
 
     expect(root.querySelector('app-services')).toBeNull();
     expect(root.querySelector('#servicios')).toBeNull();
+  });
+
+  it('renders no Projects section or header link when proyectos is not visible (4.1-AC-04)', async () => {
+    TestBed.overrideProvider(ContentFacade, {
+      useFactory: () =>
+        Object.assign(new ContentFacade(), { visibleSections: ['hero', 'contacto'] }),
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('app-projects')).toBeNull();
+    expect(root.querySelector('#proyectos')).toBeNull();
+    expect(root.querySelector('app-header a[href="#proyectos"]')).toBeNull();
   });
 });

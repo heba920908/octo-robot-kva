@@ -3,6 +3,7 @@ import {
   ContentFacade,
   formatUiString,
   populatedSections,
+  resolveProjects,
   resolveServices,
 } from './content-facade';
 import { hero } from './hero.content';
@@ -10,6 +11,7 @@ import { images } from './images.content';
 import { services } from './services.content';
 import { siteContent } from './site.content';
 import { privacyNotice } from './privacy-notice.content';
+import { projects } from './projects.content';
 import { uiStrings } from './ui-strings.content';
 
 describe('ContentFacade (AC2-3)', () => {
@@ -23,11 +25,26 @@ describe('ContentFacade (AC2-3)', () => {
     expect(facade.hero).toEqual(hero);
     expect(Object.isFrozen(facade.hero)).toBe(true);
     expect(Object.isFrozen(facade.hero.logo)).toBe(true);
-    expect(facade.visibleSections).toEqual(['hero', 'servicios', 'contacto']);
+    expect(facade.visibleSections).toEqual(['hero', 'servicios', 'proyectos', 'contacto']);
     expect(Object.isFrozen(facade.visibleSections)).toBe(true);
     expect(Object.isFrozen(facade.site)).toBe(true);
     expect(Object.isFrozen(facade.ui.menu)).toBe(true);
     expect(Object.isFrozen(facade.ui.servicesExpand.parameters)).toBe(true);
+  });
+
+  it('exposes frozen Projects and rejects duplicate IDs and broken references (4.1-AC-01)', () => {
+    const facade = TestBed.inject(ContentFacade);
+    expect(facade.projects).toHaveLength(9);
+    expect(Object.isFrozen(facade.projects)).toBe(true);
+    expect(Object.isFrozen(facade.projects[0].photos)).toBe(true);
+    expect(resolveProjects(projects).map(({ id }) => id)).toEqual(projects.map(({ id }) => id));
+    expect(() => resolveProjects([projects[0], projects[0]])).toThrow(/project.*duplicate/i);
+    expect(() => resolveProjects([{ ...projects[0], serviceId: 'missing' }])).toThrow(
+      /project.*missing/i,
+    );
+    expect(
+      resolveProjects([{ ...projects[0], photos: [{ ...projects[0].photos[0], id: 'missing' }] }]),
+    ).toEqual([]);
   });
 
   it('exposes frozen Services sorted by order and registers servicios (2.1-AC-02, 2.1-AC-06)', () => {

@@ -66,18 +66,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.detail-photo {
-  min-width: 0;
-  aspect-ratio: 4 / 3;
-  background-color: var(--kva-color-ink-2);
-}
-
-.detail-photo ::ng-deep :is(picture, img) {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .detail-information {
   display: grid;
   align-content: start;

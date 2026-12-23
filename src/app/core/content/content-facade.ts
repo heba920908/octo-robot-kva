@@ -3,6 +3,12 @@ import { hero } from './hero.content';
 import { siteContent } from './site.content';
 import { images, type ResponsiveImageMetadata } from './images.content';
 import { privacyNotice } from './privacy-notice.content';
+import {
+  projects,
+  resolveProjects as resolveProjectContent,
+  type ProjectContent,
+  type ResolvedProject,
+} from './projects.content';
 import { services, type ServiceContent } from './services.content';
 import { uiStrings, type UiStringKey, type UiStringParameters } from './ui-strings.content';
 
@@ -68,6 +74,18 @@ export function resolveServices(
     });
 }
 
+export function resolveProjects(
+  docs: readonly ProjectContent[],
+  knownServices: readonly Pick<ServiceContent, 'id'>[] = services,
+  imageMetadata: Readonly<Record<string, ResponsiveImageMetadata>> = images,
+): readonly ResolvedProject[] {
+  return resolveProjectContent(
+    docs,
+    knownServices.map(({ id }) => id),
+    imageMetadata,
+  );
+}
+
 function freezeContent<Content extends object>(content: Content): Readonly<Content> {
   for (const value of Object.values(content)) {
     if (value && typeof value === 'object') freezeContent(value);
@@ -103,9 +121,11 @@ export class ContentFacade {
   readonly privacy = freezeContent(privacyNotice);
   readonly hero = freezeContent(hero);
   readonly services = freezeContent(resolveServices(services));
+  readonly projects = freezeContent(resolveProjects(projects, this.services));
   readonly visibleSections = populatedSections([
     { id: 'hero', content: this.hero.headline },
     { id: 'servicios', content: this.services },
+    { id: 'proyectos', content: this.projects },
     { id: 'contacto', content: this.site.contact.email },
   ]);
 

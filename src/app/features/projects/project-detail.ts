@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { ContentFacade } from '../../core/content/content-facade';
-import type { ResponsiveImageMetadata } from '../../core/content/images.content';
 import { OVERLAY_INPUT, PROJECT_DETAIL_TITLE_ID } from '../../core/layers/overlay-components';
-import { ResponsiveImage } from '../../shared/responsive-image/responsive-image';
+import { ProjectCarousel, type CarouselPhoto } from './project-carousel';
 import { ProjectDetailController } from './project-detail-controller';
 
 /** The project facade contract, expressed locally until Story 4.1 supplies its content export. */
@@ -27,6 +26,8 @@ export interface ProjectDetailContent {
 export interface ProjectDetailPhoto {
   readonly id: string;
   readonly alt?: string;
+  readonly source?: string;
+  readonly license?: string;
   readonly base?: string;
   readonly widths?: readonly number[];
   readonly width?: number;
@@ -44,11 +45,11 @@ function text(value: string | number | readonly string[] | undefined): string {
   return value?.filter((item) => item.trim()).join(', ') ?? '';
 }
 
-/** Project dialog shell; Story 4.4 replaces the temporary static first photo. */
+/** Project dialog shell. */
 @Component({
   selector: 'app-project-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, ResponsiveImage],
+  imports: [MatIcon, ProjectCarousel],
   templateUrl: './project-detail.html',
   styleUrl: './project-detail.scss',
 })
@@ -70,15 +71,12 @@ export class ProjectDetail {
   protected readonly yearLabel = this.content.format('projectYear');
   protected readonly standardsLabel = this.content.format('projectStandards');
 
-  protected readonly detail = computed(() => {
+  protected readonly detail = computed<ProjectDetailContent | null>(() => {
     const supplied = this.project();
     if (supplied) return supplied;
     const projectId =
       this.overlayInput && 'projectId' in this.overlayInput ? this.overlayInput.projectId : null;
-    const facade = this.content as ContentFacade & {
-      readonly projects?: readonly ProjectDetailContent[];
-    };
-    return facade.projects?.find((item) => item.id === projectId) ?? null;
+    return this.content.projects.find((item) => item.id === projectId) ?? null;
   });
 
   protected readonly service = computed(
@@ -105,28 +103,14 @@ export class ProjectDetail {
     return fields.filter((field) => field.value.length > 0);
   });
 
-  protected readonly firstPhoto = computed<ResponsiveImageMetadata | null>(() => {
-    const photo = this.detail()?.photos[0];
-    if (!photo) return null;
-    if (
-      photo.base &&
-      photo.widths &&
-      typeof photo.width === 'number' &&
-      typeof photo.height === 'number'
-    ) {
-      return {
-        base: photo.base,
-        widths: photo.widths,
-        width: photo.width,
-        height: photo.height,
-        alt: photo.alt ?? '',
-      };
-    }
-    const metadata = (this.content.images as Readonly<Record<string, ResponsiveImageMetadata>>)[
-      photo.id
-    ];
-    return metadata ? { ...metadata, alt: photo.alt ?? metadata.alt } : null;
-  });
+  protected readonly photos = computed<readonly CarouselPhoto[]>(() =>
+    (this.detail()?.photos ?? []).map((photo) => ({
+      id: photo.id,
+      alt: photo.alt ?? '',
+      source: photo.source ?? '',
+      license: photo.license ?? '',
+    })),
+  );
 
   protected close(): void {
     this.controller.close();
