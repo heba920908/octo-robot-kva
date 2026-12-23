@@ -1,0 +1,68 @@
+<section
+  class="carousel"
+  data-carousel-region
+  role="region"
+  [attr.aria-label]="name()"
+  [attr.aria-roledescription]="role"
+  tabindex="-1"
+>
+  @if (multiple()) {
+    <div class="carousel-controls">
+      <button type="button" data-carousel-action="previous" [attr.aria-label]="previous">
+        <mat-icon svgIcon="arrow-left" aria-hidden="true" />
+      </button>
+      <span class="carousel-position">{{ position() }}</span>
+      <button type="button" data-carousel-action="next" [attr.aria-label]="next">
+        <mat-icon svgIcon="arrow-right" aria-hidden="true" />
+      </button>
+    </div>
+  }
+  <div class="carousel-stage">
+    @for (item of items(); track item.photo.id; let i = $index) {
+      <div
+        class="carousel-slide"
+        role="group"
+        [attr.aria-roledescription]="slideRole"
+        [attr.aria-label]="item.position"
+        [attr.aria-hidden]="i === index() ? null : true"
+        [hidden]="i !== index()"
+        [attr.data-carousel-photo]="item.photo.id"
+      >
+        @if (item.image) {
+          <app-responsive-image
+            class="carousel-image"
+            [class.ready]="isReady(item.photo.id)"
+            [image]="item.image"
+            [sizes]="imageSizes"
+            [priority]="i === index()"
+          />
+        }
+        @if (fallbackVisible(item)) {
+          <span class="carousel-fallback" [attr.aria-hidden]="fallbackAccessible(item)">
+            {{ item.photo.alt }}
+          </span>
+        }
+      </div>
+    }
+  </div>
+  @if (multiple()) {
+    <div class="carousel-thumbnails">
+      @for (item of items(); track item.photo.id; let i = $index) {
+        <button
+          type="button"
+          data-carousel-action="select"
+          [attr.data-carousel-index]="i"
+          [attr.aria-label]="item.goTo"
+          [attr.aria-current]="i === index() ? 'true' : null"
+        >
+          @if (item.image) {
+            <app-responsive-image [image]="item.image" sizes="64px" />
+          }
+        </button>
+      }
+    </div>
+  }
+  <span class="carousel-live" role="status" aria-live="polite" aria-atomic="true">{{
+    liveMessage()
+  }}</span>
+</section>
