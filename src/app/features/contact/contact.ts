@@ -64,6 +64,7 @@ export class Contact {
   protected readonly showCopiedIcon = computed(
     () => this.copyState().kind === 'copied' && this.liveStatus().length > 0,
   );
+  private cancelAnnounce: (() => void) | null = null;
 
   constructor() {
     let removeClickListener: (() => void) | null = null;
@@ -81,7 +82,8 @@ export class Contact {
     });
     this.destroyRef.onDestroy(() => {
       removeClickListener?.();
-      this.effects.clearAnnounceTimers();
+      this.cancelAnnounce?.();
+      this.cancelAnnounce = null;
     });
   }
 
@@ -101,7 +103,8 @@ export class Contact {
   private async executeEffect(effect: Effect): Promise<void> {
     switch (effect.kind) {
       case 'copy': {
-        this.effects.clearAnnounceTimers();
+        this.cancelAnnounce?.();
+        this.cancelAnnounce = null;
         this.liveStatus.set('');
         const ok = await this.effects.copy(effect);
         if (ok) {
@@ -120,7 +123,8 @@ export class Contact {
       }
       case 'announce': {
         const isCopied = this.copyState().kind === 'copied';
-        this.effects.announce(
+        this.cancelAnnounce?.();
+        this.cancelAnnounce = this.effects.announce(
           effect,
           (text) => this.liveStatus.set(text),
           isCopied

@@ -1,4 +1,4 @@
-# Tasks: Epic 3, US12 / BMAD Story 3.1 and US13 / BMAD Story 3.2
+# Tasks: Epic 3, US12 / BMAD Story 3.1, US13 / BMAD Story 3.2 and US14 / BMAD Story 3.3
 
 The story is authorized by its approved BMAD story spec. Test first.
 
@@ -32,3 +32,21 @@ The story is authorized by its approved BMAD story spec. Test first.
 | AC1        | T311, T313 |
 | AC2        | T314-T316  |
 | AC3        | T312, T315 |
+
+## US14 - Compose and Hand Off a Tagged Lead Email
+
+- [x] T321 [US14] Test first then add behaviors/contact-composer.behavior.ts/.spec.ts and JSONL flow log (AC1).
+- [x] T322 [US14] Extend core/contact/contact-links.ts/.spec.ts with `isValidLeadEmail` and `buildComposerMailtoLink` with `uiStrings` parity (AC4).
+- [x] T323 [US14] Extend core/effects/effects.ts/.spec.ts with `mailto:` `NavigateEffect` (`MAILTO_NAVIGATOR`) and independent `announce()` cancel handle (AC4, AC5).
+- [x] T324 [US14] Complete features/contact/contact-composer.{ts,html,scss,spec.ts} with `<form novalidate>`, validation, error summary, `mailto:` submit, post-submit actions and `copy-address` reuse (AC2-AC6).
+- [x] T325 [US14] Add features/contact/contact-composer-flow.spec.ts on real `appConfig` providers with NFR4 zero-storage/network checks (AC2-AC6).
+- [x] T326 [US14] Refresh spec-kit Epic 3 docs and contracts/contact-composer.md; full gates and browser matrix.
+
+| Acceptance | Tasks      |
+| ---------- | ---------- |
+| AC1        | T321, T324 |
+| AC2        | T324, T325 |
+| AC3        | T324, T325 |
+| AC4        | T322-T325  |
+| AC5        | T323-T325  |
+| AC6        | T324-T326  |

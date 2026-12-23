@@ -1,67 +1,180 @@
-<div class="composer">
+<div class="composer composer-stack">
   <div class="composer-bar">
     <h2 [id]="titleId" class="composer-title kva-type-h2">{{ title }}</h2>
-    <button type="button" class="composer-close" (click)="close()">
+    <button
+      type="button"
+      class="composer-btn composer-btn--secondary composer-close kva-type-label"
+      (click)="close()"
+    >
       <span>{{ closeLabel }}</span>
       <mat-icon svgIcon="close" aria-hidden="true" />
     </button>
   </div>
-  <p [id]="introId" class="composer-intro kva-type-body">{{ intro }}</p>
-  <p class="composer-note kva-type-small">{{ requiredNote }}</p>
-  <div class="composer-form">
-    <div class="composer-field">
-      <label class="kva-type-field-label" [for]="emailId">{{ emailLabel }}</label>
-      <input
-        class="composer-control"
-        [id]="emailId"
-        name="email"
-        type="email"
-        autocomplete="email"
-        inputmode="email"
-        required
-        [attr.aria-describedby]="hintId"
-        [value]="draft.email()"
-        (input)="onEmail($event)"
-      />
-      <p [id]="hintId" class="composer-hint kva-type-small">{{ emailHint }}</p>
-    </div>
-    <div class="composer-field">
-      <label class="kva-type-field-label" [for]="serviceId">{{ serviceLabel }}</label>
-      <select
-        class="composer-control composer-select"
-        [id]="serviceId"
-        name="service"
-        required
-        [value]="selectedService()"
-        (change)="onService($event)"
-      >
-        <option value="" [selected]="selectedService() === ''">{{ serviceEmpty }}</option>
-        @for (service of services; track service.id) {
-          <option [value]="service.id" [selected]="selectedService() === service.id">
-            {{ service.name }}
-          </option>
+  <p [id]="introId" class="composer-intro kva-type-body" [hidden]="submitted()">{{ intro }}</p>
+  @if (!submitted()) {
+    <p class="composer-note kva-type-small">{{ requiredNote }}</p>
+    <form class="composer-form composer-stack" novalidate (submit)="onSubmit($event)">
+      <div class="composer-field composer-stack">
+        <label class="kva-type-field-label" [for]="emailId">{{ emailLabel }}</label>
+        <input
+          class="composer-control kva-type-body"
+          [class.composer-control--invalid]="emailError() !== null"
+          [id]="emailId"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          required
+          aria-required="true"
+          [attr.aria-invalid]="emailError() ? 'true' : null"
+          [attr.aria-describedby]="emailDescribedBy()"
+          [value]="draft.email()"
+          (input)="onEmail($event)"
+          (blur)="onBlur('email')"
+        />
+        <p [id]="hintId" class="composer-hint kva-type-small">{{ emailHint }}</p>
+        @if (emailError(); as message) {
+          <p [id]="emailErrorId" class="composer-error kva-type-small">
+            <mat-icon svgIcon="error" aria-hidden="true" />
+            <span>{{ message }}</span>
+          </p>
         }
-      </select>
+      </div>
+      <div class="composer-field composer-stack">
+        <label class="kva-type-field-label" [for]="serviceId">{{ serviceLabel }}</label>
+        <select
+          class="composer-control composer-select kva-type-body"
+          [class.composer-control--invalid]="serviceError() !== null"
+          [id]="serviceId"
+          name="service"
+          required
+          aria-required="true"
+          [attr.aria-invalid]="serviceError() ? 'true' : null"
+          [attr.aria-describedby]="serviceError() ? serviceErrorId : null"
+          [value]="selectedService()"
+          (change)="onService($event)"
+          (blur)="onBlur('service')"
+        >
+          <option value="" [selected]="selectedService() === ''">{{ serviceEmpty }}</option>
+          @for (service of services; track service.id) {
+            <option [value]="service.id" [selected]="selectedService() === service.id">
+              {{ service.name }}
+            </option>
+          }
+        </select>
+        @if (serviceError(); as message) {
+          <p [id]="serviceErrorId" class="composer-error kva-type-small">
+            <mat-icon svgIcon="error" aria-hidden="true" />
+            <span>{{ message }}</span>
+          </p>
+        }
+      </div>
+      <div class="composer-field composer-stack">
+        <div class="composer-consent">
+          <input
+            class="composer-check"
+            [class.composer-check--invalid]="consentError() !== null"
+            [id]="consentId"
+            name="consent"
+            type="checkbox"
+            required
+            aria-required="true"
+            [attr.aria-invalid]="consentError() ? 'true' : null"
+            [attr.aria-describedby]="consentError() ? consentErrorId : null"
+            [checked]="draft.consent()"
+            (change)="onConsent($event)"
+            (blur)="onBlur('consent')"
+          />
+          <label class="kva-type-body" [for]="consentId">{{ consentLabel }}</label>
+        </div>
+        <a
+          id="composer-privacy-link"
+          class="composer-link kva-type-body"
+          href="#aviso"
+          data-privacy-cta="composer"
+          aria-haspopup="dialog"
+          >{{ consentLink }}</a
+        >
+        @if (consentError(); as message) {
+          <p [id]="consentErrorId" class="composer-error kva-type-small">
+            <mat-icon svgIcon="error" aria-hidden="true" />
+            <span>{{ message }}</span>
+          </p>
+        }
+      </div>
+      <div class="composer-submit-group composer-stack">
+        <button
+          type="submit"
+          class="composer-btn composer-btn--full composer-btn--primary composer-submit kva-type-label"
+        >
+          {{ submitLabel }}
+        </button>
+        <p
+          class="composer-summary composer-live kva-type-small"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ errorSummary() }}
+        </p>
+      </div>
+    </form>
+  } @else {
+    <div class="composer-success composer-stack">
+      <div class="composer-success-head">
+        <mat-icon class="composer-success-icon" svgIcon="check" aria-hidden="true" />
+        <h3
+          [id]="postSubmitHeadingId"
+          class="composer-success-heading kva-type-h3"
+          tabindex="-1"
+          [attr.aria-describedby]="postSubmitFallbackId"
+        >
+          {{ postSubmitHeading }}
+        </h3>
+      </div>
+      <p #fallbackParagraph [id]="postSubmitFallbackId" class="composer-fallback kva-type-body">
+        {{ fallbackPrefix }}<span #fallbackEmail>{{ fallbackAddress }}</span
+        >{{ fallbackSuffix }}
+      </p>
+      <div class="composer-actions composer-stack">
+        <button
+          type="button"
+          class="composer-btn composer-btn--full composer-btn--primary composer-action-primary kva-type-label"
+          (click)="close()"
+        >
+          {{ postSubmitDone }}
+        </button>
+        <button
+          type="button"
+          class="composer-btn composer-btn--full composer-btn--secondary composer-action-secondary kva-type-label"
+          (click)="onEditAgain()"
+        >
+          {{ postSubmitEdit }}
+        </button>
+        <div class="composer-copy-group composer-stack">
+          <button
+            type="button"
+            class="composer-btn composer-btn--full composer-action-text kva-type-label"
+            [attr.aria-label]="copyLabel"
+            (click)="onCopyAddress()"
+          >
+            <mat-icon svgIcon="copy" aria-hidden="true" />
+            <span>{{ postSubmitCopy }}</span>
+          </button>
+          <span
+            class="composer-copy-status composer-live kva-type-small"
+            [class.composer-copy-status--failed]="copyState().kind === 'failed'"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            @if (showCopiedIcon()) {
+              <mat-icon svgIcon="check" aria-hidden="true" />
+            }
+            {{ copyLiveStatus() }}
+          </span>
+        </div>
+      </div>
     </div>
-    <div class="composer-consent">
-      <input
-        class="composer-check"
-        [id]="consentId"
-        name="consent"
-        type="checkbox"
-        required
-        [checked]="draft.consent()"
-        (change)="onConsent($event)"
-      />
-      <label class="kva-type-body" [for]="consentId">{{ consentLabel }}</label>
-    </div>
-    <a
-      id="composer-privacy-link"
-      class="composer-link kva-type-body"
-      href="#aviso"
-      data-privacy-cta="composer"
-      aria-haspopup="dialog"
-      >{{ consentLink }}</a
-    >
-  </div>
+  }
 </div>

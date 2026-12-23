@@ -6,11 +6,35 @@
   background-color: var(--kva-component-contact-composer-background-color);
 }
 
-.composer {
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.composer-stack {
   display: flex;
   flex-direction: column;
+  gap: var(--kva-spacing-2);
+}
+
+.composer {
   gap: var(--kva-spacing-4);
   padding: var(--kva-component-contact-composer-padding);
+}
+
+.composer-form,
+.composer-success {
+  gap: var(--kva-spacing-6);
+}
+
+.composer-actions {
+  gap: var(--kva-spacing-3);
+}
+
+.composer-submit-group,
+.composer-copy-group {
+  gap: 0;
 }
 
 .composer-bar {
@@ -20,50 +44,68 @@
   gap: var(--kva-spacing-4);
 }
 
-.composer-title,
-.composer-intro,
-.composer-note,
-.composer-hint {
-  margin: 0;
-}
-
 .composer-hint {
   color: var(--kva-color-muted);
 }
 
-.composer-close {
+.composer-btn {
+  box-sizing: border-box;
   display: inline-flex;
-  flex: none;
   align-items: center;
+  justify-content: center;
   gap: var(--kva-spacing-2);
+  border-radius: var(--kva-rounded-none);
+  cursor: pointer;
+}
+
+.composer-btn--full {
+  width: 100%;
+}
+
+.composer-btn--full:active {
+  transform: translateY(var(--kva-motion-press-offset));
+}
+
+.composer-btn--secondary {
   min-height: var(--kva-component-button-secondary-min-height);
-  padding: 0 var(--kva-spacing-3);
+  padding: var(--kva-spacing-3) var(--kva-spacing-6);
   border: var(--kva-component-button-secondary-outline-width) solid
     var(--kva-component-button-secondary-outline-stroke-color);
   color: var(--kva-component-button-secondary-text-color);
   background-color: var(--kva-component-button-secondary-background-color);
-  font-family: var(--kva-component-button-secondary-font-family), 'Outfit Fallback', sans-serif;
-  font-size: var(--kva-component-button-secondary-font-size);
-  font-weight: var(--kva-component-button-secondary-font-weight);
-  line-height: var(--kva-component-button-secondary-line-height);
-  letter-spacing: var(--kva-component-button-secondary-letter-spacing);
-  text-transform: uppercase;
-  cursor: pointer;
 }
 
-.composer-close:hover {
+.composer-btn--secondary:hover {
   background-color: var(--kva-component-button-secondary-hover-background-color);
 }
 
-.composer-form,
-.composer-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--kva-spacing-2);
+.composer-close {
+  flex: none;
+  padding: 0 var(--kva-spacing-3);
 }
 
-.composer-form {
-  gap: var(--kva-spacing-6);
+.composer-btn--primary {
+  min-height: var(--kva-component-button-primary-on-light-min-height);
+  padding: var(--kva-spacing-3) var(--kva-spacing-6);
+  border: 0;
+  color: var(--kva-component-button-primary-on-light-text-color);
+  background-color: var(--kva-component-button-primary-on-light-background-color);
+}
+
+.composer-btn--primary:hover {
+  background-color: var(--kva-component-button-primary-on-light-hover-background-color);
+}
+
+.composer-action-text {
+  min-height: var(--kva-component-button-text-min-height);
+  padding: var(--kva-spacing-2) var(--kva-spacing-4);
+  border: 0;
+  color: var(--kva-component-button-text-text-color);
+  background-color: var(--kva-component-button-text-background-color);
+}
+
+.composer-action-text:hover {
+  background-color: var(--kva-color-paper-2);
 }
 
 .composer-control {
@@ -76,10 +118,6 @@
   border-radius: var(--kva-rounded-none);
   color: var(--kva-component-text-field-text-color);
   background-color: var(--kva-component-text-field-background-color);
-  font-family: var(--kva-component-text-field-font-family), 'Outfit Fallback', sans-serif;
-  font-size: var(--kva-component-text-field-font-size);
-  font-weight: var(--kva-component-text-field-font-weight);
-  line-height: var(--kva-component-text-field-line-height);
 }
 
 .composer-select {
@@ -87,10 +125,11 @@
   padding: var(--kva-component-select-padding);
   color: var(--kva-component-select-text-color);
   background-color: var(--kva-component-select-background-color);
-  font-family: var(--kva-component-select-font-family), 'Outfit Fallback', sans-serif;
-  font-size: var(--kva-component-select-font-size);
-  font-weight: var(--kva-component-select-font-weight);
-  line-height: var(--kva-component-select-line-height);
+}
+
+.composer-control--invalid {
+  border-color: var(--kva-color-danger);
+  outline: var(--kva-spacing-rule-hairline) solid var(--kva-color-danger);
 }
 
 .composer-consent {
@@ -107,6 +146,12 @@
   accent-color: var(--kva-component-checkbox-checked-background-color);
 }
 
+.composer-check--invalid {
+  box-shadow: 0 0 0 var(--kva-spacing-rule-hairline) var(--kva-color-danger);
+  outline: var(--kva-spacing-rule-hairline) solid var(--kva-color-danger);
+  outline-offset: var(--kva-spacing-rule-hairline);
+}
+
 .composer-consent label {
   padding-block: var(--kva-spacing-1);
 }
@@ -121,10 +166,55 @@
   text-underline-offset: var(--kva-spacing-1);
 }
 
-.composer-close:focus-visible,
-.composer-link:focus-visible,
-.composer-control:focus-visible,
-.composer-check:focus-visible {
+.composer-error,
+.composer-summary {
+  color: var(--kva-component-text-field-error-text-color);
+  background-color: var(--kva-component-text-field-error-background-color);
+}
+
+.composer-error,
+.composer-success-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kva-spacing-2);
+}
+
+.composer-success-head {
+  gap: var(--kva-spacing-3);
+  color: var(--kva-component-composer-success-text-color);
+  background-color: var(--kva-component-composer-success-background-color);
+}
+
+.composer-error mat-icon,
+.composer-success-icon {
+  flex: none;
+  width: var(--kva-spacing-icon);
+  height: var(--kva-spacing-icon);
+  font-size: var(--kva-spacing-icon);
+}
+
+.composer-fallback {
+  overflow-wrap: anywhere;
+}
+
+.composer-copy-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kva-spacing-1);
+  color: var(--kva-component-copy-status-on-light-text-color);
+  background-color: var(--kva-component-copy-status-on-light-background-color);
+}
+
+.composer-copy-status--failed {
+  color: var(--kva-component-text-field-error-text-color);
+}
+
+.composer-live:not(:empty) {
+  margin-top: var(--kva-spacing-2);
+}
+
+:is(button, a, input, select, h3):focus-visible {
   outline: var(--kva-component-focus-ring-on-light-width) solid var(--kva-color-focus-on-light);
   outline-offset: var(--kva-spacing-rule-medium);
 }

@@ -1,18 +1,19 @@
 # Implementation Plan: Epic 3 — Contact and Lead Capture
 
-**Branch**: `004-epic-3-contact-lead-capture` | **Date**: 2026-11-06 | **Spec**: [spec.md](spec.md)
+**Branch**: `004-epic-3-contact-lead-capture` | **Date**: 2026-12-22 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 
-Add the `contact-cta` behavior model, extend `core/layers` with a MatDialog modal path
-(`OVERLAY_COMPONENTS`), a `ContactCta` adapter and `ContactDraft`, render `features/contact/contact-composer`,
-and wire Header, Hero and Contact CTAs.
+Deliver Epic 3 lead-capture overlays incrementally on top of `core/layers`: `contact-cta` and the
+composer shell (US12 / 3.1), stacked `privacy-notice` dialog from footer and composer (US13 / 3.2),
+and `contact-composer` validation, tagged Spanish `mailto:` hand-off, post-submit fallback and
+in-memory draft restore (US14 / 3.3).
 
 ## Technical Context
 
 Angular 22 standalone, zoneless, SCSS, Vitest via `npx ng test --watch=false`.
-Pattern sources: `service-card-disclosure.behavior.ts` (model), `core/layers/layers.ts` (layers),
-`features/contact/contact.ts` (enhanced + adapter).
+Pattern sources: `service-card-disclosure.behavior.ts` and `copy-address.behavior.ts` (models),
+`core/layers/layers.ts` (layers), `features/contact/contact.ts` (enhanced + adapter + copy status).
 
 ## Structure
 
@@ -23,12 +24,20 @@ Pattern sources: `service-card-disclosure.behavior.ts` (model), `core/layers/lay
 - US13: `behaviors/privacy-notice.behavior.ts`, `core/layers/{overlay-components,layers}.ts` (frame stack),
   `core/contact/privacy-notice-cta.ts`, `features/privacy/privacy-dialog.*`, `features/footer`,
   `features/contact/contact-composer.*`, `app.config.ts`, `styles.scss`, `scripts/verify-static-build.mjs`.
+- US14: `behaviors/contact-composer.behavior.ts`, `core/contact/contact-links.ts`
+  (`isValidLeadEmail`, `buildComposerMailtoLink`), `core/effects/effects.ts` (`mailto:`
+  `NavigateEffect` + `MAILTO_NAVIGATOR`, `announce()` cancel handle),
+  `features/contact/contact-composer.{ts,html,scss,spec.ts}`,
+  `features/contact/contact-composer-flow.spec.ts`.
 
 ## Execution order
 
-Model and tests, then layers, then draft and adapter, then composer shell, then CTA wiring, then static checks.
+For each story: behavior model and table-driven tests + JSONL flow log (Act gate), then core
+primitives (`layers`, `contact-links`, `effects`), then feature UI and unit/flow specs, then
+static checks and Playwright browser matrix.
 
 ## Constitution check
 
-Layout governed by tokens; behavior model merged before Act; only `core/layers` imports `MatDialog`;
-no per-story specs; no new dependencies.
+Layout governed by tokens and schemas; behavior models merged before Act; only `core/layers`
+imports `MatDialog`; only `core/contact/contact-links.ts` builds `mailto:`/`tel:` URLs; zero
+persistence or network transmission; no per-story specs; no new dependencies.

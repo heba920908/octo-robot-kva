@@ -44,6 +44,8 @@ async function renderContact(site: typeof siteContent | Record<string, unknown> 
 }
 
 describe('Contact section (#contacto) (1.6-AC-02..06)', () => {
+  const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Contact],
@@ -52,6 +54,11 @@ describe('Contact section (#contacto) (1.6-AC-02..06)', () => {
   });
 
   afterEach(() => {
+    if (originalClipboard) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboard);
+    } else {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    }
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
@@ -328,5 +335,40 @@ describe('Contact section (#contacto) (1.6-AC-02..06)', () => {
     expect(transitionSpy).toHaveBeenCalledTimes(1);
     expect(copySpy).not.toHaveBeenCalled();
     expect(announceSpy).not.toHaveBeenCalled();
+  });
+
+  it('cancels only its own announce handle on copy and destroy without disturbing sibling timers (3.3-AC-05)', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const { fixture, element } = await renderContact();
+    const runner = TestBed.inject(EffectRunner);
+    const clearAllSpy = vi.spyOn(runner, 'clearAnnounceTimers');
+    const siblingValues: string[] = [];
+    const siblingHold = vi.fn();
+
+    runner.announce({ kind: 'announce', message: 'Sibling' }, (text) => siblingValues.push(text), {
+      holdMs: COPY_STATUS_HOLD_MS,
+      onHoldComplete: siblingHold,
+    });
+
+    (element.querySelector('button.copy-button') as HTMLButtonElement).click();
+    await Promise.resolve();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    fixture.detectChanges();
+    expect(siblingValues).toEqual(['', 'Sibling']);
+
+    fixture.destroy();
+    expect(clearAllSpy).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(COPY_STATUS_HOLD_MS);
+    expect(siblingHold).toHaveBeenCalledTimes(1);
   });
 });

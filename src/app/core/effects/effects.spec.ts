@@ -1,11 +1,15 @@
 import { DOCUMENT } from '@angular/common';
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { isMailtoHref as isBehaviorMailtoHref } from '../../behaviors/contact-composer.behavior';
 import designTokens from '../schemas/design-tokens.json';
 import { LayerController } from '../layers/layers';
 import {
   ANNOUNCEMENT_DELAY_MS,
   COPY_STATUS_HOLD_MS,
   EffectRunner,
+  isMailtoHref,
+  MAILTO_NAVIGATOR,
   type AnnounceEffect,
   type CopyEffect,
 } from './effects';
@@ -71,6 +75,85 @@ describe('EffectRunner focus, scroll and navigate (1.8-AC-03, AC-04)', () => {
   });
 });
 
+describe('EffectRunner mailto navigate (3.3-AC-04)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('hands off valid mailto: URIs through MAILTO_NAVIGATOR without pushing history', () => {
+    const mailtoSpy = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: MAILTO_NAVIGATOR, useValue: mailtoSpy }],
+    });
+    const runner = TestBed.inject(EffectRunner);
+    const replace = vi.spyOn(TestBed.inject(LayerController), 'replaceFragment');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    const href =
+      'mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Instalaciones&body=Hola%2C%20kVA%3A%0D%0AMe%20interesa%3A%20Instalaciones%0D%0AMi%20correo%3A%20ana%40empresa.com';
+
+    expect(runner.navigate({ kind: 'navigate', href })).toBe(true);
+    expect(mailtoSpy).toHaveBeenCalledExactlyOnceWith(href);
+    expect(replace).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'https://example.com',
+    'http://example.com',
+    'javascript:alert(1)',
+    'tel:+525640003344',
+    '',
+    'mailto:',
+    'mailto:not-an-email',
+    'mailto:/path@b.mx',
+    'mailto:?subject=test',
+    'mailto:proyectos1@kvainstalaciones.mx with space',
+    'mailto:proyectos1@kvainstalaciones.mx\x00',
+    'mailto:proyectos1@kvainstalaciones.mx\x1f?subject=x',
+    'mailto:proyectos1@kvainstalaciones.mx\x7f',
+  ])('rejects non-mailto or malformed navigate href %j and matches behavior guard', (href) => {
+    const mailtoSpy = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: MAILTO_NAVIGATOR, useValue: mailtoSpy }],
+    });
+    const runner = TestBed.inject(EffectRunner);
+
+    expect(isMailtoHref(href)).toBe(false);
+    expect(isMailtoHref(href)).toBe(isBehaviorMailtoHref(href));
+    expect(runner.navigate({ kind: 'navigate', href })).toBe(false);
+    expect(mailtoSpy).not.toHaveBeenCalled();
+  });
+
+  it('agrees with contact-composer isMailtoHref on valid mailto URIs', () => {
+    const href =
+      'mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Instalaciones';
+    expect(isMailtoHref(href)).toBe(true);
+    expect(isBehaviorMailtoHref(href)).toBe(true);
+  });
+
+  it('default MAILTO_NAVIGATOR factory assigns location.href on browser and no-ops on server', () => {
+    const href = 'mailto:proyectos1@kvainstalaciones.mx?subject=Test';
+    const browserLocation = { href: '' };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: DOCUMENT, useValue: { defaultView: { location: browserLocation } } },
+      ],
+    });
+    TestBed.inject(MAILTO_NAVIGATOR)(href);
+    expect(browserLocation.href).toBe(href);
+
+    TestBed.resetTestingModule();
+    const serverLocation = { href: '' };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: DOCUMENT, useValue: { defaultView: { location: serverLocation } } },
+      ],
+    });
+    TestBed.inject(MAILTO_NAVIGATOR)(href);
+    expect(serverLocation.href).toBe('');
+  });
+});
+
 describe('EffectRunner layer executor (1.9-AC-03, AC-04)', () => {
   it('delegates open and close to the layer controller and reports whether they had effect', () => {
     const runner = TestBed.inject(EffectRunner);
@@ -89,6 +172,7 @@ describe('EffectRunner layer executor (1.9-AC-03, AC-04)', () => {
 });
 
 describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {
+  const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   let runner: EffectRunner;
   let doc: Document;
 
@@ -101,6 +185,11 @@ describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {
 
   afterEach(() => {
     runner.ngOnDestroy();
+    if (originalClipboard) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboard);
+    } else {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    }
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
@@ -202,18 +291,20 @@ describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {
       expect(expired).toHaveBeenCalledTimes(1);
     });
 
-    it('cancels prior timers on rapid re-announcement so no stale callback fires', () => {
+    it('cancels prior timers via the returned cancel handle so no stale callback fires', () => {
       const values: string[] = [];
       const firstHold = vi.fn();
       const secondHold = vi.fn();
 
-      runner.announce(effect, (text) => values.push(text), {
+      const cancelFirst = runner.announce(effect, (text) => values.push(text), {
         holdMs: COPY_STATUS_HOLD_MS,
         onHoldComplete: firstHold,
       });
       vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
       expect(values).toEqual(['', 'Copiado']);
 
+      cancelFirst();
+      cancelFirst();
       runner.announce({ kind: 'announce', message: 'Copiado' }, (text) => values.push(text), {
         holdMs: COPY_STATUS_HOLD_MS,
         onHoldComplete: secondHold,
@@ -228,21 +319,26 @@ describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {
       expect(secondHold).toHaveBeenCalledTimes(1);
     });
 
-    it('cancels a pending announceDelayId timer when re-announced at 50 ms and matches design-tokens.json hold duration', () => {
+    it('cancels a pending delay timer at 50 ms via the returned cancel handle and matches design-tokens.json hold duration', () => {
       expect(`${COPY_STATUS_HOLD_MS}ms`).toBe(designTokens.motion['copy-status-hold']);
 
       const values: string[] = [];
       const firstHold = vi.fn();
       const secondHold = vi.fn();
 
-      runner.announce({ kind: 'announce', message: 'Primero' }, (text) => values.push(text), {
-        holdMs: COPY_STATUS_HOLD_MS,
-        onHoldComplete: firstHold,
-      });
+      const cancelFirst = runner.announce(
+        { kind: 'announce', message: 'Primero' },
+        (text) => values.push(text),
+        {
+          holdMs: COPY_STATUS_HOLD_MS,
+          onHoldComplete: firstHold,
+        },
+      );
 
       vi.advanceTimersByTime(50);
       expect(values).toEqual(['']);
 
+      cancelFirst();
       runner.announce({ kind: 'announce', message: 'Segundo' }, (text) => values.push(text), {
         holdMs: COPY_STATUS_HOLD_MS,
         onHoldComplete: secondHold,
@@ -258,6 +354,41 @@ describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {
       vi.advanceTimersByTime(COPY_STATUS_HOLD_MS);
       expect(firstHold).not.toHaveBeenCalled();
       expect(secondHold).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps concurrent live announcements independent so cancelling composer timers does not disturb Contact (3.3-AC-05)', () => {
+      const contactValues: string[] = [];
+      const composerValues: string[] = [];
+      const contactHold = vi.fn();
+      const composerHold = vi.fn();
+
+      runner.announce(
+        { kind: 'announce', message: 'Copiado' },
+        (text) => contactValues.push(text),
+        {
+          holdMs: COPY_STATUS_HOLD_MS,
+          onHoldComplete: contactHold,
+        },
+      );
+
+      const cancelComposer = runner.announce(
+        { kind: 'announce', message: 'Revisa 1 campo: Tu correo electrónico.' },
+        (text) => composerValues.push(text),
+        {
+          holdMs: COPY_STATUS_HOLD_MS,
+          onHoldComplete: composerHold,
+        },
+      );
+
+      vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+      expect(contactValues).toEqual(['', 'Copiado']);
+      expect(composerValues).toEqual(['', 'Revisa 1 campo: Tu correo electrónico.']);
+
+      cancelComposer();
+      vi.advanceTimersByTime(COPY_STATUS_HOLD_MS);
+
+      expect(contactHold).toHaveBeenCalledTimes(1);
+      expect(composerHold).not.toHaveBeenCalled();
     });
 
     it('announces without hold timeout when holdMs is omitted (failure announcement)', () => {
