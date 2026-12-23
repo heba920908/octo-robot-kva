@@ -49,6 +49,21 @@ npm run preview:pages   # serves http://localhost:4300/octo-robot-kva/
 
 The preview matches the GitHub Pages subpath. Stop it with `Ctrl+C`.
 
+Production warning thresholds are 600 kB for the initial bundle and 6 kB for any component's
+styles; the PRD error limits remain 1 MB and 8 kB. After Epic 4, the initial bundle is 532.47 kB
+raw (122.28 kB estimated transfer); the largest component styles are the header (5.71 kB) and
+contact composer (4.97 kB). The warnings leave about 67.5 kB and 0.29 kB of headroom respectively,
+while preserving the hard limits. The initial budget includes global CSS and is not a transfer-size
+limit. The Lighthouse mobile targets remain LCP ≤2.5 s, CLS ≤0.1 and TBT ≤200 ms.
+
+To inspect individual component style sizes when no warning is emitted, run
+`npx ng build --configuration production,pages --stats-json`, then read the `ng-component` entries
+in `dist/agency-portfolio/browser-stats.json` (each entry's `bytes` and first `inputs` key):
+
+```bash
+node -e "const s=require('./dist/agency-portfolio/browser-stats.json'); console.table(Object.values(s.outputs).filter(x=>x['ng-component']).map(x=>[Object.keys(x.inputs)[0],x.bytes]).sort((a,b)=>b[1]-a[1]));"
+```
+
 ### Image derivatives
 
 ```bash
