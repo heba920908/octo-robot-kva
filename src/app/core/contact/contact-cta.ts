@@ -63,30 +63,30 @@ export class ContactCta implements OnDestroy {
     return this.dispatch({ type: 'open', source });
   }
 
-  /** Applies a non-null result exactly once; false for `null` (nothing applied) or a refused open. */
+  /** Applies a non-null result exactly once; false for `null` (nothing applied) or a refused layer effect. */
   dispatch(event: ContactCtaEvent): boolean {
-    const result = contactCta.transition(this.state(), event);
+    const previous = this.state();
+    const result = contactCta.transition(previous, event);
     if (!result) return false;
     this.state.set(result.state);
-    let applied = true;
-    for (const effect of result.effects) applied = this.run(effect) && applied;
-    return applied;
+    for (const effect of result.effects) {
+      if (!this.run(effect)) {
+        this.state.set(previous);
+        return false;
+      }
+    }
+    return true;
   }
 
   ngOnDestroy(): void {
     for (const stop of this.stopLayerHandlers) stop();
   }
 
-  /** Returns false when the layer refused an `open`, so the caller keeps the native behavior. */
+  /** Returns false when the layer refused an `open` or `close`, so state rolls back and later effects skip. */
   private run(effect: Effect): boolean {
     switch (effect.kind) {
       case 'layer':
-        // The layer can refuse (no overlay registered, another one open): then nothing is open.
-        if (!this.effects.layer(effect) && effect.action === 'open') {
-          this.state.set({ kind: 'closed' });
-          return false;
-        }
-        break;
+        return this.effects.layer(effect);
       case 'focus':
         this.effects.focus(effect);
         break;

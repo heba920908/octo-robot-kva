@@ -66,3 +66,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-2-privacy-notice-dialog.md`
   summary: A user Back that arrives while `pendingBack` is waiting is treated as that back's completion.
   evidence: Pre-existing queue behavior in `LayerController.onPopState`; would need a rapid close-then-Back trace in a browser to settle.
+
+## Deferred from: code review of spec-3-2-privacy-notice-dialog (2026-12-21)
+
+- Spec-kit Epic 3 docs (`specs/004-epic-3-contact-lead-capture/spec.md` and `plan.md`) still list "consent link, Privacy dialog" under Out of scope, omit `--kva-component-privacy-notice-*` / `privacy-notice.schema.json`, cite Story 3.1's `454.17 kB` bundle size, and summarize only US12 — deferred: edits spec-kit documentation; refresh alongside Story 3.3's spec-kit update.

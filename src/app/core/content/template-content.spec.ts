@@ -361,13 +361,48 @@ describe('production validation exclusion (AC5)', () => {
       'a prerendered aria-haspopup on a contact CTA',
       (html: string) =>
         html.replace('class="header-cta" href', 'class="header-cta" aria-haspopup="dialog" href'),
-      'Prerendered contact CTAs must not carry aria-haspopup',
+      'Prerendered dialog triggers must not carry aria-haspopup',
     ],
     [
       'prerendered Contact composer markup',
       (html: string) =>
         html.replace('<section id="aviso">', '<section id="aviso"><div id="composer-email"></div>'),
       'Prerendered HTML must not contain Contact composer markup',
+    ],
+    [
+      'a prerendered app-contact-composer element',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><app-contact-composer></app-contact-composer>',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered kva-composer-panel class',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><div class="kva-composer-panel"></div>',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered header-cta id',
+      (html: string) =>
+        html.replace('<a class="header-cta"', '<a id="header-cta" class="header-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered hero-cta id',
+      (html: string) => html.replace('<a href="#contacto"', '<a id="hero-cta" href="#contacto"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered contact-cta id',
+      (html: string) =>
+        html.replace('<a class="contact-cta"', '<a id="contact-cta" class="contact-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
     ],
     [
       'a prerendered contact-CTA hook',
@@ -433,7 +468,7 @@ describe('production validation exclusion (AC5)', () => {
       'a prerendered aria-haspopup on the footer privacy link',
       (html: string) =>
         html.replace('<a href="#aviso">', '<a aria-haspopup="dialog" href="#aviso">'),
-      'Prerendered contact CTAs must not carry aria-haspopup',
+      'Prerendered dialog triggers must not carry aria-haspopup',
     ],
     [
       'the tagged mailto on the Contact button',

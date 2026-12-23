@@ -28,10 +28,11 @@
     <div class="composer-field">
       <label class="kva-type-field-label" [for]="serviceId">{{ serviceLabel }}</label>
       <select
-        class="composer-control"
+        class="composer-control composer-select"
         [id]="serviceId"
         name="service"
         required
+        [value]="selectedService()"
         (change)="onService($event)"
       >
         <option value="" [selected]="selectedService() === ''">{{ serviceEmpty }}</option>

@@ -204,6 +204,20 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
     expect(calls).toEqual(['layer:open:contact-composer']);
   });
 
+  it('keeps open state and skips focus when the layer refuses a close (e.g. stacked notice)', () => {
+    expect(adapter.request('hero')).toBe(true);
+    calls.length = 0;
+    layerResult = false;
+
+    expect(adapter.close()).toBe(false);
+    expect(calls).toEqual(['layer:close:contact-composer']);
+
+    layerResult = true;
+    calls.length = 0;
+    expect(adapter.close()).toBe(true);
+    expect(calls).toEqual(['layer:close:contact-composer', 'focus:hero-cta']);
+  });
+
   it('stops listening after the returned function runs', () => {
     stop();
 

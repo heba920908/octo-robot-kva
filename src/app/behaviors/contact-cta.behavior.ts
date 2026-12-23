@@ -39,7 +39,7 @@ export const contactCta: BehaviorModel<ContactCtaState, ContactCtaEvent> = {
     'Activates the Header, Hero or Contact section CTA, then closes the composer with its button, Esc, the scrim or Back',
   preconditions: [
     'JavaScript is enabled and the CTA has been enhanced after hydration',
-    'Only one overlay is active at a time',
+    'No overlay is active when opening the composer (a Privacy notice may later stack above it)',
   ],
   acceptance: ['3.1-AC-02'],
   transition(state, event) {

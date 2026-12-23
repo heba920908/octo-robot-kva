@@ -163,6 +163,20 @@ describe('PrivacyNoticeCta adapter (3.2-AC-01..03)', () => {
     expect(calls).toEqual([]);
   });
 
+  it('keeps open state and skips focus when the layer refuses a close', () => {
+    expect(adapter.dispatch({ type: 'open', source: 'footer' })).toBe(true);
+    calls.length = 0;
+    layerResult = false;
+
+    expect(adapter.close()).toBe(false);
+    expect(calls).toEqual(['layer:close:privacy-notice']);
+
+    layerResult = true;
+    calls.length = 0;
+    expect(adapter.close()).toBe(true);
+    expect(calls).toEqual(['layer:close:privacy-notice', 'focus:footer-privacy-link']);
+  });
+
   it('stops listening after the returned function runs', () => {
     stop();
 

@@ -54,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--kva-spacing-2);
-  min-height: var(--kva-spacing-target-min);
+  min-height: var(--kva-component-button-secondary-min-height);
   padding: 0 var(--kva-spacing-3);
   border: var(--kva-component-button-secondary-outline-width) solid
     var(--kva-component-button-secondary-outline-stroke-color);
@@ -63,6 +63,8 @@
   font-family: var(--kva-component-button-secondary-font-family), 'Outfit Fallback', sans-serif;
   font-size: var(--kva-component-button-secondary-font-size);
   font-weight: var(--kva-component-button-secondary-font-weight);
+  line-height: var(--kva-component-button-secondary-line-height);
+  letter-spacing: var(--kva-component-button-secondary-letter-spacing);
   text-transform: uppercase;
   cursor: pointer;
 }

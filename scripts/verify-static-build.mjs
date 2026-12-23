@@ -223,10 +223,10 @@ if (existsSync(indexPath)) {
   );
   check(
     !/aria-haspopup=/i.test(html),
-    'Prerendered contact CTAs must not carry aria-haspopup (it is added after hydration)',
+    'Prerendered dialog triggers must not carry aria-haspopup (it is added after hydration)',
   );
   check(
-    !/data-contact-cta|id="composer-|composerTitle|mat-mdc-dialog|cdk-overlay-container/i.test(
+    !/data-contact-cta|id="(?:header|hero|contact)-cta"|id="composer-|composerTitle|contact-composer|kva-composer-panel|mat-mdc-dialog|cdk-overlay-container/i.test(
       html,
     ),
     'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',

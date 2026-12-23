@@ -75,6 +75,36 @@ context:
 - Given no JavaScript, when the Visitor activates the footer link, then it still jumps to `#aviso`, and prerendered HTML has no dialog markup or `aria-haspopup` (3.2-AC-02).
 - Given the composer is open, when the Visitor activates "Leer el Aviso de privacidad", then the notice stacks above it with its own scrim, the composer is `inert`, no third overlay can open, and closing returns focus to the link with the draft intact (3.2-AC-03).
 
+### Review Findings
+
+*(Combined ad-hoc Code Review of Stories 3.1 & 3.2 on `epic-3`, 2026-12-21)*
+
+- [x] [Review][Decision] Contact composer email input, checkbox, and close button use native HTML controls instead of Angular Material form controls — **rejected (user decision)**: keep lightweight native token-styled controls to stay under the 500 kB initial bundle budget.
+- [x] [Review][Decision] Unrelated `"opengroup-gitlab"` MCP server entry added to `opencode.json` in commit `123dcdb` — **rejected (user decision)**: intentional local OpenCode config.
+- [x] [Review][Patch] Native `<select>` Esc guard resets `selectOpen` on option-navigation keys (`ArrowDown`/`ArrowUp`/`Home`/`End`/typeahead), causing the next `Escape` to close the Contact composer (`3.1-AC-01`, `UX-DR25`) [src/app/core/layers/layers.ts:284-289]
+- [x] [Review][Patch] Hero CTA listener-order test passes even when `SectionNavigation.listen` runs before `ContactCta.listen` because `#contacto-title` is absent from the test DOM (`3.1-AC-03`) [src/app/features/hero/hero.spec.ts:118-130]
+- [x] [Review][Patch] `Escape` handler ignores `event.isComposing`, `event.repeat`, `event.defaultPrevented`, and modifier keys, closing dialogs prematurely during IME cancel or held `Escape` [src/app/core/layers/layers.ts:280-283]
+- [x] [Review][Patch] Refused `layer` `close` desynchronizes `ContactCta` and `PrivacyNoticeCta` state machines (rolls back only `'open'`, still runs `focus`, and wedges the adapter) [src/app/core/contact/contact-cta.ts:67-89, src/app/core/contact/privacy-notice-cta.ts:55-76]
+- [x] [Review][Patch] `LayerController.ngOnDestroy()` leaves `BACK_FALLBACK_MS` timer and queued history operations running after destruction [src/app/core/layers/layers.ts:129-137, 158-166]
+- [x] [Review][Patch] `LayerController.canOpen` base-overlay check (`frames[0].overlay === 'contact-composer'`) is never verified with `'privacy-notice'` registered (`3.2-AC-03`, `AD-5`) [src/app/core/layers/layers.spec.ts:695-709]
+- [x] [Review][Patch] Per-modal `position` and `height` forwarding from `MODAL_LAYERS` has no automated verification (`3.1-AC-03`, `3.2-AC-02`) [src/app/core/layers/layers.spec.ts:377-389, 657-671]
+- [x] [Review][Patch] `ContactComposer.selectedService` is an unmemoized function instead of `computed()`, and `<select>` binds `[selected]` on `<option>` instead of `[value]` on `<select>`, risking sync drift on programmatic `draft.setServiceId(...)` updates [src/app/features/contact/contact-composer.ts:54-57, src/app/features/contact/contact-composer.html:30-43]
+- [x] [Review][Patch] Direct `--mat-dialog-container-max-width: 100vw` overrides in `src/styles.scss` violate AD-4 and duplicate `mat.dialog-overrides` in `src/styles/_theme.scss` [src/styles.scss:212, 226]
+- [x] [Review][Patch] Token drift in dialog theme (`--kva-component-contact-composer-*` instead of `--kva-color-paper`/`--kva-color-ink`), literal `border-radius: 0`, `<select>` styled with text-field tokens instead of `--kva-component-select-*`, and `.composer-close`/`.dialog-close` missing secondary-button height/line-height/letter-spacing tokens [src/styles/_theme.scss:106-113, src/app/features/contact/contact-composer.scss:39-80, src/app/features/privacy/privacy-dialog.scss:57-68]
+- [x] [Review][Patch] Prerendered HTML guard for Story 3.1 omits post-hydration CTA IDs (`header-cta`, `hero-cta`, `contact-cta`) and composer selectors (`contact-composer`, `kva-composer-panel`), and `aria-haspopup` message cites only contact CTAs [scripts/verify-static-build.mjs:225-233, src/app/core/content/template-content.spec.ts]
+- [x] [Review][Patch] Test teardown, stacked Esc/scrim/unstack flow assertions, and stale `contact-cta` precondition (`header.spec.ts` leaves overlay container/controller untorn-down; `privacy-flow.spec.ts` omits stacked Esc/scrim and closing underlying composer; `contact-cta.behavior.ts:42` says only one overlay at a time) [src/app/features/header/header.spec.ts:364-368, src/app/features/privacy/privacy-flow.spec.ts:91-143, src/app/behaviors/contact-cta.behavior.ts:42]
+- [x] [Review][Defer] Spec-kit Epic 3 docs (`specs/004-epic-3-contact-lead-capture/{spec,plan}.md`) still list "consent link, Privacy dialog" as out of scope, omit privacy tokens/schema, and cite Story 3.1's `454.17 kB` bundle size [specs/004-epic-3-contact-lead-capture/spec.md:17-104, plan.md:7-29] — deferred: edits spec-kit documentation outside code scope; refresh alongside Story 3.3 spec-kit update.
+
+#### Rejected
+
+- `spec-3-2-privacy-notice-dialog.md:64-69` unchecked execution checkboxes — rejected per triage rule (fix edits the spec under review).
+- `src/app/core/layers/layers.ts:103-106` (`MatDialog.open` throw rollback) — `low`, rejected: no reachable throw path shown for vetted registered components; rollback adds `try/catch` branching for an undemonstrated failure.
+- `src/app/core/contact/contact-cta.ts:58-64` (`request()` closes menu before checking `contactCta.transition`) — `low`, rejected: `LayerController` forbids `mobile-menu` and `contact-composer` from ever being open simultaneously; fix adds a redundant guard.
+- `src/app/core/layers/layers.ts:233-239` (lower composer destroyed externally under stacked notice) — `low`, rejected: teardown-only path already deferred in Story 3.2 triage; fix requires complex stale-history-entry tracking.
+- `src/app/core/contact/contact-cta.ts:90-92` (focus lost if viewport widens >= 1024 px while composer opened from `header-sheet`) — `low`, rejected: rare mid-modal resize edge case already deferred in Story 3.1 triage; fix adds computed-style fallback logic outside the behavior model.
+- `src/app/core/layers/layers.ts:329-336` (late-inserted `document.body` sibling not marked `inert`) — `low`, rejected: static CSP-locked SPA inserts no dynamic `document.body` children outside `.cdk-overlay-container`; adding a `MutationObserver` is unnecessary complexity.
+- `src/styles.scss:235` (desktop privacy dialog `height: calc(100% - 2 * var(--kva-spacing-8))`) — `maybe-false` (`low` cosmetic if true), rejected: would need visual inspection at 1440×900 to check for empty whitespace, and changing `height` to `height: auto; max-height` risks internal-scroll regressions for at most a cosmetic gain.
+
 ## Implementation Notes
 
 - Production bundle delta vs. baseline `123dcdb`: initial total 454.37 kB to 462.39 kB raw (+8.02 kB), 108.95 kB to 109.85 kB transfer (+0.90 kB). Main JS +7.74 kB raw, styles +0.27 kB raw.

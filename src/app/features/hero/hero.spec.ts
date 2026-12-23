@@ -116,17 +116,34 @@ describe('Hero section (#inicio) (1.7)', () => {
   });
 
   it('opens the composer from a plain click before section navigation sees it (3.1-AC-03)', () => {
-    const { element } = render(['hero', 'contacto']);
-    const request = vi.spyOn(TestBed.inject(ContactCta), 'request').mockReturnValue(true);
-    const navigate = vi.spyOn(TestBed.inject(SectionNavigation), 'activate');
-    const primary = element.querySelector('a.hero-cta--primary') as HTMLAnchorElement;
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    const section = document.createElement('section');
+    section.id = 'contacto';
+    const heading = document.createElement('h2');
+    heading.id = 'contacto-title';
+    heading.tabIndex = -1;
+    section.append(heading);
+    section.scrollIntoView = vi.fn();
+    document.body.append(section);
+    window.history.replaceState(null, '', '/');
 
-    primary.dispatchEvent(event);
+    try {
+      const { element } = render(['hero', 'contacto']);
+      const request = vi.spyOn(TestBed.inject(ContactCta), 'request').mockReturnValue(true);
+      const dispatch = vi.spyOn(TestBed.inject(SectionNavigation), 'dispatch');
+      const primary = element.querySelector('a.hero-cta--primary') as HTMLAnchorElement;
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
 
-    expect(request).toHaveBeenCalledExactlyOnceWith('hero');
-    expect(event.defaultPrevented).toBe(true);
-    expect(navigate).toHaveBeenCalledTimes(1);
+      primary.dispatchEvent(event);
+
+      expect(request).toHaveBeenCalledExactlyOnceWith('hero');
+      expect(event.defaultPrevented).toBe(true);
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(section.scrollIntoView).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('');
+    } finally {
+      section.remove();
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('shows the cover photo eager with high priority over an ink ground (AC3)', () => {

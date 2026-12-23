@@ -384,7 +384,12 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBe('composer-title');
     expect(dialog.getAttribute('aria-describedby')).toBe('composer-intro');
     expect(dialog.querySelector('#composer-email')).not.toBeNull();
-    expect(doc.querySelector('.cdk-overlay-pane.kva-composer-panel')).not.toBeNull();
+    const pane = doc.querySelector('.cdk-overlay-pane.kva-composer-panel') as HTMLElement;
+    const wrapper = pane.parentElement as HTMLElement;
+    expect(pane).not.toBeNull();
+    expect(pane.style.height).toBe('100%');
+    expect(wrapper.style.justifyContent).toBe('flex-end');
+    expect(wrapper.style.alignItems).toBe('flex-start');
     expect(doc.querySelector('.cdk-overlay-backdrop.kva-scrim')).not.toBeNull();
   });
 
@@ -562,6 +567,44 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
 
       expect(handler.mock.calls[0][2]).toBe(false);
     });
+
+    it.each([['ArrowDown'], ['ArrowUp'], ['Home'], ['End'], ['PageDown'], ['a']])(
+      'keeps selectOpen across %j option navigation so the next Esc still ignores dismissal',
+      (name) => {
+        key(select, ' ');
+        key(select, name);
+        key(select, 'Escape');
+        key(select, 'Escape');
+
+        expect(handler.mock.calls.map((call) => call[2])).toEqual([true, false]);
+      },
+    );
+
+    it('clears selectOpen on Tab away from the select', () => {
+      key(select, ' ');
+      key(select, 'Tab');
+      key(select, 'Escape');
+
+      expect(handler.mock.calls[0][2]).toBe(false);
+    });
+
+    it('ignores Esc during IME composition, key auto-repeat, defaultPrevented, or with modifiers', () => {
+      key(select, 'Escape', { isComposing: true });
+      key(select, 'Escape', { repeat: true });
+      key(select, 'Escape', { ctrlKey: true });
+      key(select, 'Escape', { altKey: true });
+      key(select, 'Escape', { metaKey: true });
+      key(select, 'Escape', { shiftKey: true });
+      const prevented = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      prevented.preventDefault();
+      select.dispatchEvent(prevented);
+
+      expect(handler).not.toHaveBeenCalled();
+    });
   });
 
   it('default-prevents a primary press on the scrim, not a non-primary one', () => {
@@ -579,14 +622,27 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     expect(press(2)).toBe(false);
   });
 
-  it('closes the dialog and releases the page when destroyed while open', async () => {
-    controller.open('contact-composer');
+  it('closes the dialog, cancels pending back fallback and drains queued history work on destroy', async () => {
+    vi.useFakeTimers();
+    try {
+      const replace = vi.spyOn(win.history, 'replaceState');
+      vi.spyOn(win.history, 'back').mockImplementation(() => {
+        // Simulate a browser traversal that has not delivered popstate yet.
+      });
+      controller.open('contact-composer');
+      controller.close('contact-composer');
+      controller.replaceFragment('#contacto');
 
-    controller.ngOnDestroy();
-    TestBed.tick();
+      controller.ngOnDestroy();
+      TestBed.tick();
+      vi.advanceTimersByTime(BACK_FALLBACK_MS * 2);
 
+      expect(replace).not.toHaveBeenCalled();
+      expect(app.hasAttribute('inert')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
     await vi.waitFor(() => expect(panel()).toBeNull());
-    expect(app.hasAttribute('inert')).toBe(false);
   });
 
   it('is the only application source that uses MatDialog (AD-5)', () => {
@@ -665,7 +721,11 @@ describe('LayerController stack (3.2-AC-03, AD-5)', () => {
     expect(win.history.state).toEqual({ kvaLayer: 'privacy-notice' });
     expect(dialog.getAttribute('aria-labelledby')).toBe('privacy-title');
     expect(dialog.hasAttribute('aria-describedby')).toBe(false);
-    expect(doc.querySelector('.cdk-overlay-pane.kva-privacy-panel')).not.toBeNull();
+    const pane = doc.querySelector('.cdk-overlay-pane.kva-privacy-panel') as HTMLElement;
+    const wrapper = pane.parentElement as HTMLElement;
+    expect(pane).not.toBeNull();
+    expect(wrapper.style.justifyContent).toBe('center');
+    expect(wrapper.style.alignItems).toBe('center');
     expect(app.hasAttribute('inert')).toBe(true);
     await vi.waitFor(() => expect(doc.activeElement?.id).toBe('privacy-body'));
   });
@@ -703,9 +763,19 @@ describe('LayerController stack (3.2-AC-03, AD-5)', () => {
     expect(push).toHaveBeenCalledTimes(2);
 
     controller.ngOnDestroy();
+    push.mockClear();
     controller.open('privacy-notice');
     expect(controller.open('contact-composer')).toBe(false);
+    expect(controller.open('privacy-notice')).toBe(false);
+    expect(push).toHaveBeenCalledTimes(1);
     expect(controller.active()).toBe('privacy-notice');
+
+    controller.ngOnDestroy();
+    push.mockClear();
+    controller.open('mobile-menu');
+    expect(controller.open('privacy-notice')).toBe(false);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(controller.active()).toBe('mobile-menu');
   });
 
   it('closes only the topmost: composer stays open, its inert is released, one entry consumed', async () => {

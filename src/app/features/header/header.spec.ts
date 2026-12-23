@@ -362,6 +362,9 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
       });
 
       afterEach(() => {
+        TestBed.inject(LayerController).ngOnDestroy();
+        TestBed.tick();
+        document.querySelector('.cdk-overlay-container')?.replaceChildren();
         main.remove();
         footer.remove();
         window.history.replaceState(null, '', '/');
@@ -512,6 +515,7 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
             'open:contact-composer',
           ]);
           expect(toggle.getAttribute('aria-expanded')).toBe('false');
+          expect(section.scrollIntoView).not.toHaveBeenCalled();
           expect(window.location.hash).toBe('');
 
           cta.close();

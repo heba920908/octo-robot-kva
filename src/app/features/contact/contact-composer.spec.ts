@@ -167,4 +167,48 @@ describe('ContactComposer shell (3.1-AC-03, AC-04)', () => {
 
     expect((element.querySelector('#composer-service') as HTMLSelectElement).value).toBe('');
   });
+
+  it('keeps the select value in sync with live draft serviceId updates after user selection', () => {
+    const draft = TestBed.inject(ContactDraft);
+    const [first, second] = TestBed.inject(ContentFacade).services.map((service) => service.id);
+    const { fixture, element } = render();
+    const select = element.querySelector('#composer-service') as HTMLSelectElement;
+
+    select.value = first;
+    select.dispatchEvent(new Event('change'));
+    expect(draft.serviceId()).toBe(first);
+
+    draft.setServiceId(second);
+    fixture.detectChanges();
+    expect(select.value).toBe(second);
+
+    draft.setServiceId('');
+    fixture.detectChanges();
+    expect(select.value).toBe('');
+  });
+
+  it('leaves a modified click on the privacy link native and stops listening on destroy', async () => {
+    const open = vi.spyOn(TestBed.inject(PrivacyNoticeCta), 'dispatch').mockReturnValue(true);
+    const { fixture, element } = render();
+    await fixture.whenStable();
+    const link = element.querySelector('#composer-privacy-link') as HTMLAnchorElement;
+    document.body.appendChild(element);
+
+    const modified = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    });
+    link.dispatchEvent(modified);
+    expect(open).not.toHaveBeenCalled();
+    expect(modified.defaultPrevented).toBe(false);
+
+    fixture.destroy();
+    const afterDestroy = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(afterDestroy);
+    element.remove();
+    expect(open).not.toHaveBeenCalled();
+    expect(afterDestroy.defaultPrevented).toBe(false);
+  });
 });

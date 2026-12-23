@@ -45,6 +45,7 @@ export class LayerController implements OnDestroy {
   private readonly queue: Operation[] = [];
   private busy = false;
   private pendingBack: (() => void) | null = null;
+  private pendingBackTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly frames: Frame[] = [];
   private readonly dialog = inject(MatDialog);
   private readonly overlay = inject(Overlay);
@@ -128,10 +129,12 @@ export class LayerController implements OnDestroy {
       }
       const finish = () => {
         clearTimeout(timer);
+        if (this.pendingBackTimer === timer) this.pendingBackTimer = null;
         if (this.pendingBack === finish) this.pendingBack = null;
         done();
       };
       const timer = setTimeout(finish, BACK_FALLBACK_MS);
+      this.pendingBackTimer = timer;
       this.pendingBack = finish;
       view.history.back();
     });
@@ -157,6 +160,13 @@ export class LayerController implements OnDestroy {
 
   ngOnDestroy(): void {
     this.window?.removeEventListener('popstate', this.listener);
+    if (this.pendingBackTimer !== null) {
+      clearTimeout(this.pendingBackTimer);
+      this.pendingBackTimer = null;
+    }
+    this.pendingBack = null;
+    this.queue.length = 0;
+    this.busy = false;
     for (let frame = this.frames.at(-1); frame; frame = this.frames.at(-1)) {
       this.releaseFrame(frame);
       this.closeDialog(frame);
@@ -278,14 +288,29 @@ export class LayerController implements OnDestroy {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTop()) return;
       if (event.key === 'Escape') {
+        if (
+          event.isComposing ||
+          event.repeat ||
+          event.defaultPrevented ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.shiftKey
+        ) {
+          return;
+        }
         const selectOpen = frame.selectOpen;
         frame.selectOpen = false;
         this.dismiss(frame, 'escape', selectOpen);
       } else if (isSelect(event)) {
-        const opens =
+        if (event.key === 'Tab') {
+          frame.selectOpen = false;
+        } else if (
           SELECT_OPEN_KEYS.has(event.key) ||
-          (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp'));
-        frame.selectOpen = opens ? !frame.selectOpen : false;
+          (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
+        ) {
+          frame.selectOpen = !frame.selectOpen;
+        }
       }
     };
     // Browsers may hand Esc to the native popup: only the keyup reaches the page.

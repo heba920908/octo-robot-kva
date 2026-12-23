@@ -140,5 +140,23 @@ describe('Privacy notice flow on the real providers (3.2-AC-02, AC-03)', () => {
 
       await expectComposerOnly();
     });
+
+    it('returns focus to the composer link on Esc and still lets the composer close afterward', async () => {
+      doc.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+
+      await expectComposerOnly();
+
+      expect(TestBed.inject(ContactCta).close()).toBe(true);
+      await vi.waitFor(() => expect(dialogs()).toHaveLength(0));
+    });
+
+    it('returns focus to the composer link on a top scrim click and keeps the composer and draft', async () => {
+      const backdrops = Array.from(doc.querySelectorAll<HTMLElement>('.cdk-overlay-backdrop'));
+      backdrops.at(-1)?.click();
+
+      await expectComposerOnly();
+    });
   });
 });

@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
 } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
@@ -51,10 +52,10 @@ export class ContactComposer {
   private readonly knownIds = new Set(this.services.map((service) => service.id));
 
   /** An unknown stored id shows the empty option. */
-  protected readonly selectedService = () => {
+  protected readonly selectedService = computed(() => {
     const id = this.draft.serviceId();
     return this.knownIds.has(id) ? id : '';
-  };
+  });
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

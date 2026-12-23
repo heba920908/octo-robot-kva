@@ -36,7 +36,7 @@
   flex: none;
   align-items: center;
   gap: var(--kva-spacing-2);
-  min-height: var(--kva-spacing-target-min);
+  min-height: var(--kva-component-button-secondary-min-height);
   padding: 0 var(--kva-spacing-3);
   border: var(--kva-component-button-secondary-outline-width) solid
     var(--kva-component-button-secondary-outline-stroke-color);
@@ -45,6 +45,8 @@
   font-family: var(--kva-component-button-secondary-font-family), 'Outfit Fallback', sans-serif;
   font-size: var(--kva-component-button-secondary-font-size);
   font-weight: var(--kva-component-button-secondary-font-weight);
+  line-height: var(--kva-component-button-secondary-line-height);
+  letter-spacing: var(--kva-component-button-secondary-letter-spacing);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -71,12 +73,24 @@
   padding: var(--kva-component-text-field-padding);
   border: var(--kva-component-text-field-outline-width) solid
     var(--kva-component-text-field-outline-stroke-color);
-  border-radius: 0;
+  border-radius: var(--kva-rounded-none);
   color: var(--kva-component-text-field-text-color);
   background-color: var(--kva-component-text-field-background-color);
   font-family: var(--kva-component-text-field-font-family), 'Outfit Fallback', sans-serif;
   font-size: var(--kva-component-text-field-font-size);
+  font-weight: var(--kva-component-text-field-font-weight);
   line-height: var(--kva-component-text-field-line-height);
+}
+
+.composer-select {
+  min-height: var(--kva-component-select-min-height);
+  padding: var(--kva-component-select-padding);
+  color: var(--kva-component-select-text-color);
+  background-color: var(--kva-component-select-background-color);
+  font-family: var(--kva-component-select-font-family), 'Outfit Fallback', sans-serif;
+  font-size: var(--kva-component-select-font-size);
+  font-weight: var(--kva-component-select-font-weight);
+  line-height: var(--kva-component-select-line-height);
 }
 
 .composer-consent {
