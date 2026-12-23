@@ -1,0 +1,87 @@
+@if (hasProjects()) {
+  <section
+    id="proyectos"
+    class="projects"
+    aria-labelledby="proyectos-title"
+    data-kva-surface="light"
+  >
+    <div class="projects-band" data-kva-surface="dark">
+      <app-responsive-image class="projects-band-image" [image]="band" />
+      <div class="projects-overlay" aria-hidden="true"></div>
+      <div class="projects-band-wrap">
+        <img
+          class="projects-logo"
+          [src]="logo.src"
+          [attr.srcset]="logoSrcset"
+          [attr.width]="logo.width"
+          [attr.height]="logo.height"
+          [alt]="logoAlt"
+          loading="lazy"
+          decoding="async"
+        />
+        <div class="kva-section-heading">
+          <h2 id="proyectos-title" class="kva-type-h1" tabindex="-1">{{ title }}</h2>
+          <span class="kva-corner-rule" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+    <div class="projects-wrap">
+      <ng-content />
+      <div class="projects-grid">
+        @for (card of cards(); track card.project.id) {
+          @let project = card.project;
+          <article
+            class="project-card"
+            [attr.id]="enhanced() ? null : 'project-card-' + project.id"
+            [attr.aria-labelledby]="'project-title-' + project.id"
+          >
+            <div class="project-image">
+              <app-responsive-image [image]="card.cardImage" [sizes]="imageSizes" />
+              @if (project.placeholder) {
+                <span class="project-badge" [id]="'project-badge-' + project.id">{{
+                  placeholder
+                }}</span>
+              }
+            </div>
+            <div class="project-body">
+              <p class="project-service kva-type-overline" [id]="'project-service-' + project.id">
+                {{ card.service }}
+              </p>
+              <h3
+                class="project-title kva-project-title kva-type-h2"
+                [id]="'project-title-' + project.id"
+              >
+                @if (enhanced()) {
+                  <button
+                    type="button"
+                    class="project-title-button"
+                    [id]="'project-card-' + project.id"
+                    [attr.data-project-id]="project.id"
+                    aria-haspopup="dialog"
+                    [attr.aria-describedby]="
+                      'project-service-' +
+                      project.id +
+                      (project.summary ? ' project-summary-' + project.id : '')
+                    "
+                  >
+                    {{ project.title }}
+                    @if (project.placeholder) {
+                      <span class="sr-only">{{ placeholder }}</span>
+                    }
+                  </button>
+                } @else {
+                  {{ project.title }}
+                }
+              </h3>
+              @if (project.summary) {
+                <p class="project-summary kva-type-small" [id]="'project-summary-' + project.id">
+                  {{ project.summary }}
+                </p>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+}
