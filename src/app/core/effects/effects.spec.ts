@@ -154,8 +154,8 @@ describe('EffectRunner mailto navigate (3.3-AC-04)', () => {
   });
 });
 
-describe('EffectRunner layer executor (1.9-AC-03, AC-04)', () => {
-  it('delegates open and close to the layer controller and reports whether they had effect', () => {
+describe('EffectRunner layer executor (1.9-AC-03, AC-04, 3.4-AC-01)', () => {
+  it('delegates open and close to the layer controller and forwards typed overlay input', () => {
     const runner = TestBed.inject(EffectRunner);
     const layers = TestBed.inject(LayerController);
     const open = vi.spyOn(layers, 'open').mockReturnValue(true);
@@ -164,6 +164,19 @@ describe('EffectRunner layer executor (1.9-AC-03, AC-04)', () => {
     expect(runner.layer({ kind: 'layer', action: 'open', overlay: 'mobile-menu' })).toBe(true);
     expect(open).toHaveBeenCalledExactlyOnceWith('mobile-menu');
     expect(close).not.toHaveBeenCalled();
+
+    open.mockClear();
+    expect(
+      runner.layer({
+        kind: 'layer',
+        action: 'open',
+        overlay: 'contact-composer',
+        input: { serviceId: 'instalaciones' },
+      }),
+    ).toBe(true);
+    expect(open).toHaveBeenCalledExactlyOnceWith('contact-composer', {
+      serviceId: 'instalaciones',
+    });
 
     expect(runner.layer({ kind: 'layer', action: 'close', overlay: 'mobile-menu' })).toBe(false);
     expect(close).toHaveBeenCalledExactlyOnceWith('mobile-menu');

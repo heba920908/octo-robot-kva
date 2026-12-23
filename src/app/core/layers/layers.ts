@@ -1,12 +1,14 @@
 import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, inject, signal, type OnDestroy } from '@angular/core';
+import { Injectable, Injector, PLATFORM_ID, inject, signal, type OnDestroy } from '@angular/core';
 import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import {
   MODAL_LAYERS,
   OVERLAY_COMPONENTS,
+  OVERLAY_INPUT,
   isModalLayer,
   type ModalLayerId,
+  type OverlayInput,
 } from './overlay-components';
 
 const FRAGMENT_PATTERN = /^#[A-Za-z][\w-]*$/;
@@ -49,6 +51,7 @@ export class LayerController implements OnDestroy {
   private readonly frames: Frame[] = [];
   private readonly dialog = inject(MatDialog);
   private readonly overlay = inject(Overlay);
+  private readonly injector = inject(Injector);
   private readonly components = inject(OVERLAY_COMPONENTS, { optional: true }) ?? {};
   private readonly backHandlers = new Set<(overlay: LayerId) => void>();
   private readonly dismissHandlers = new Set<
@@ -85,7 +88,7 @@ export class LayerController implements OnDestroy {
    * Open an overlay: inert page, scroll lock and one history entry. False if one is already open,
    * except the Privacy notice, which may stack above the Contact composer.
    */
-  open(overlay: LayerId): boolean {
+  open(overlay: LayerId, input?: OverlayInput): boolean {
     const view = this.window;
     if (!view || !this.canOpen(overlay)) return false;
     const modal = isModalLayer(overlay);
@@ -104,7 +107,7 @@ export class LayerController implements OnDestroy {
     this.frames.push(frame);
     this.activeState.set(overlay);
     this.lockPage(frame);
-    if (modal && component) this.openDialog(frame, overlay, component);
+    if (modal && component) this.openDialog(frame, overlay, component, input);
     this.enqueue((done) => {
       view.history.pushState({ [LAYER_STATE_KEY]: overlay }, '');
       done();
@@ -203,9 +206,17 @@ export class LayerController implements OnDestroy {
     frame: Frame,
     overlay: ModalLayerId,
     component: NonNullable<(typeof this.components)[ModalLayerId]>,
+    input?: OverlayInput,
   ): void {
     const definition = MODAL_LAYERS[overlay];
     if (!definition) return;
+    const injector =
+      input !== undefined
+        ? Injector.create({
+            providers: [{ provide: OVERLAY_INPUT, useValue: input }],
+            parent: this.injector,
+          })
+        : undefined;
     const ref = this.dialog.open(component, {
       role: 'dialog',
       ariaModal: true,
@@ -224,6 +235,7 @@ export class LayerController implements OnDestroy {
       position: definition.position,
       enterAnimationDuration: 0,
       exitAnimationDuration: 0,
+      ...(injector ? { injector } : {}),
     });
     frame.dialogRef = ref;
     const stopBackdrop = ref.backdropClick().subscribe(() => this.dismiss(frame, 'scrim'));

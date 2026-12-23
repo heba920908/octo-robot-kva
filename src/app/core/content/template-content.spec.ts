@@ -231,6 +231,30 @@ describe('production validation exclusion (AC5)', () => {
     expect(contaminated.output).toContain('emitted validation code or content schema');
   });
 
+  it('allows data-service-id on Service articles but rejects it on Service CTA anchors', () => {
+    const article = '<article><h3>Instalaciones</h3>';
+    const withArticleId = (html: string) =>
+      html.replace(article, '<article data-service-id="instalaciones"><h3>Instalaciones</h3>');
+    const clean = runStaticVerificationFixture('', withArticleId);
+    expect(clean.status, clean.output).toBe(0);
+
+    for (const anchor of [
+      '<a class="service-cta" data-service-id="instalaciones" href="#contacto">',
+      '<a data-service-id="instalaciones" href="#contacto" class="extra service-cta extra">',
+    ]) {
+      const contaminated = runStaticVerificationFixture('', (html) =>
+        withArticleId(html).replace(
+          /(<article data-service-id="instalaciones">[\s\S]*?)<a class="service-cta" href="#contacto">/,
+          `$1${anchor}`,
+        ),
+      );
+      expect(contaminated.status, contaminated.output).toBe(1);
+      expect(contaminated.output).toContain(
+        'Prerendered Service CTA anchors must not carry data-service-id',
+      );
+    }
+  });
+
   it.each([
     [
       'the Hero image preload',
@@ -405,9 +429,24 @@ describe('production validation exclusion (AC5)', () => {
       'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
     ],
     [
+      'a prerendered service-cta-* id',
+      (html: string) =>
+        html.replace(
+          '<a class="service-cta"',
+          '<a id="service-cta-instalaciones" class="service-cta"',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
       'a prerendered contact-CTA hook',
       (html: string) =>
         html.replace('<a class="header-cta"', '<a data-contact-cta="header" class="header-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered service contact-CTA hook',
+      (html: string) =>
+        html.replace('<a class="service-cta"', '<a data-contact-cta="service" class="service-cta"'),
       'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
     ],
     [

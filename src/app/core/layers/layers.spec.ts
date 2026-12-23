@@ -1,11 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACK_FALLBACK_MS, LayerController } from './layers';
-import { OVERLAY_COMPONENTS } from './overlay-components';
+import { OVERLAY_COMPONENTS, OVERLAY_INPUT } from './overlay-components';
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -322,6 +322,7 @@ describe('LayerController overlays (1.9-AC-03, AC-04, AC-05, AD-5)', () => {
   template: `
     <h2 id="composer-title">Título</h2>
     <p id="composer-intro">Intro</p>
+    <p id="composer-input">{{ input?.serviceId ?? 'none' }}</p>
     <input id="composer-email" />
     <select id="sel">
       <option value="a">a</option>
@@ -329,17 +330,22 @@ describe('LayerController overlays (1.9-AC-03, AC-04, AC-05, AD-5)', () => {
     <button id="last">x</button>
   `,
 })
-class FakeComposer {}
+class FakeComposer {
+  protected readonly input = inject(OVERLAY_INPUT, { optional: true });
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 id="privacy-title">Aviso</h2>
+    <p id="privacy-input">{{ input?.serviceId ?? 'none' }}</p>
     <div id="privacy-body" tabindex="0">Texto</div>
     <button id="privacy-close">x</button>
   `,
 })
-class FakePrivacy {}
+class FakePrivacy {
+  protected readonly input = inject(OVERLAY_INPUT, { optional: true });
+}
 
 describe('LayerController modals (3.1-AC-01, AD-5)', () => {
   let controller: LayerController;
@@ -912,5 +918,25 @@ describe('LayerController stack (3.2-AC-03, AD-5)', () => {
     expect(app.hasAttribute('inert')).toBe(false);
     expect(doc.documentElement.hasAttribute('data-kva-layer')).toBe(false);
     await vi.waitFor(() => expect(panels()).toHaveLength(0));
+  });
+
+  it('provides OVERLAY_INPUT via a child injector when passed, omits it when absent, and isolates stacked dialogs (3.4-AC-01)', async () => {
+    expect(controller.open('contact-composer', { serviceId: 'instalaciones' })).toBe(true);
+    TestBed.tick();
+    expect(doc.querySelector('#composer-input')?.textContent?.trim()).toBe('instalaciones');
+
+    // A stacked Privacy notice without input does not inherit the composer's OVERLAY_INPUT.
+    expect(controller.open('privacy-notice')).toBe(true);
+    TestBed.tick();
+    expect(doc.querySelector('#privacy-input')?.textContent?.trim()).toBe('none');
+
+    controller.close('privacy-notice');
+    controller.close('contact-composer');
+    await vi.waitFor(() => expect(panels()).toHaveLength(0));
+
+    // Reopening without input receives no OVERLAY_INPUT.
+    expect(controller.open('contact-composer')).toBe(true);
+    TestBed.tick();
+    expect(doc.querySelector('#composer-input')?.textContent?.trim()).toBe('none');
   });
 });

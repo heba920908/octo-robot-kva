@@ -70,3 +70,10 @@
 ## Deferred from: code review of spec-3-2-privacy-notice-dialog (2026-12-21)
 
 - Spec-kit Epic 3 docs (`specs/004-epic-3-contact-lead-capture/spec.md` and `plan.md`) still list "consent link, Privacy dialog" under Out of scope, omit `--kva-component-privacy-notice-*` / `privacy-notice.schema.json`, cite Story 3.1's `454.17 kB` bundle size, and summarize only US12 — deferred: edits spec-kit documentation; refresh alongside Story 3.3's spec-kit update.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-service-cta-pre-fills-the-contact-composer.md`
+  summary: Make the image-generator oversized Hero timeout reliable under default full-suite concurrency.
+  evidence: The 30 s timeout in `scripts/build-images.spec.ts` failed twice during default full runs; it passed independently and all 995 passed with two workers. The separate 5 s image-content timeout is already recorded above.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-service-cta-pre-fills-the-contact-composer.md`
+  summary: Make the AGENTS browser example assert expected DOM and hydration results rather than only logging failures.
+  evidence: The pre-existing unstaged example at `AGENTS.md` reports console/network failures but exits successfully even when title, lang, h1, SSG, state or hydration expectations fail. Agent-context edits are deferred; the current unstaged instructions were preserved.

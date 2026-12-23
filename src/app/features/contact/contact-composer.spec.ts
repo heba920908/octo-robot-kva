@@ -14,6 +14,7 @@ import {
   EffectRunner,
   MAILTO_NAVIGATOR,
 } from '../../core/effects/effects';
+import { OVERLAY_INPUT } from '../../core/layers/overlay-components';
 import { ContactComposer } from './contact-composer';
 
 function render() {
@@ -685,5 +686,76 @@ describe('ContactComposer (3.1-AC-03..04, 3.2-AC-02..03, 3.3-AC-01..06)', () => 
 
     fixture.destroy();
     expect(clearAllSpy).not.toHaveBeenCalled();
+  });
+
+  describe('OVERLAY_INPUT Service pre-fill (3.4-AC-02, 3.4-AC-03)', () => {
+    it('pre-fills a known serviceId in pristine state while preserving existing email and consent', () => {
+      TestBed.overrideProvider(OVERLAY_INPUT, {
+        useValue: { serviceId: 'puesta-en-marcha-y-validaciones' },
+      });
+      const services = TestBed.inject(ContentFacade).services;
+      const draft = TestBed.inject(ContactDraft);
+      draft.setEmail('ana@empresa.com');
+      draft.setServiceId(services[0].id);
+      draft.setConsent(true);
+
+      const { element } = render();
+
+      expect(draft.serviceId()).toBe('puesta-en-marcha-y-validaciones');
+      expect((element.querySelector('#composer-service') as HTMLSelectElement).value).toBe(
+        'puesta-en-marcha-y-validaciones',
+      );
+      expect((element.querySelector('#composer-email') as HTMLInputElement).value).toBe(
+        'ana@empresa.com',
+      );
+      expect((element.querySelector('#composer-consent') as HTMLInputElement).checked).toBe(true);
+      expect(element.querySelector('[aria-invalid]')).toBeNull();
+      expect(element.querySelector('#composer-post-submit-heading')).toBeNull();
+    });
+
+    it('ignores an unknown OVERLAY_INPUT.serviceId and keeps ContactDraft untouched', () => {
+      TestBed.overrideProvider(OVERLAY_INPUT, { useValue: { serviceId: 'desconocido' } });
+      const services = TestBed.inject(ContentFacade).services;
+      const draft = TestBed.inject(ContactDraft);
+      draft.setEmail('ana@empresa.com');
+      draft.setServiceId(services[1].id);
+      draft.setConsent(true);
+
+      const { element } = render();
+
+      expect(draft.serviceId()).toBe(services[1].id);
+      expect((element.querySelector('#composer-service') as HTMLSelectElement).value).toBe(
+        services[1].id,
+      );
+    });
+
+    it('ignores an empty OVERLAY_INPUT object and keeps ContactDraft untouched', () => {
+      TestBed.overrideProvider(OVERLAY_INPUT, { useValue: {} });
+      const services = TestBed.inject(ContentFacade).services;
+      const draft = TestBed.inject(ContactDraft);
+      draft.setServiceId(services[1].id);
+
+      const { element } = render();
+
+      expect(draft.serviceId()).toBe(services[1].id);
+      expect((element.querySelector('#composer-service') as HTMLSelectElement).value).toBe(
+        services[1].id,
+      );
+    });
+
+    it('allows changing the pre-filled Service and keeps the new choice in ContactDraft', () => {
+      TestBed.overrideProvider(OVERLAY_INPUT, {
+        useValue: { serviceId: 'desarrollo-e-ingenieria-de-proyecto' },
+      });
+      const services = TestBed.inject(ContentFacade).services;
+      const { element } = render();
+      const select = element.querySelector('#composer-service') as HTMLSelectElement;
+
+      expect(select.value).toBe(services[0].id);
+
+      select.value = services[3].id;
+      select.dispatchEvent(new Event('change'));
+      expect(TestBed.inject(ContactDraft).serviceId()).toBe(services[3].id);
+    });
   });
 });

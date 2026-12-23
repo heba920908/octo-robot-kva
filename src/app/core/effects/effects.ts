@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, InjectionToken, PLATFORM_ID, inject, type OnDestroy } from '@angular/core';
 import { LayerController, type LayerId } from '../layers/layers';
+import type { OverlayInput } from '../layers/overlay-components';
 
 /** Closed effect union; only the effect runner executes these. */
 
@@ -14,11 +15,18 @@ export interface FocusEffect {
 }
 
 /** Open or close an overlay through the layer controller. */
-export interface LayerEffect {
-  readonly kind: 'layer';
-  readonly action: 'open' | 'close';
-  readonly overlay: OverlayId;
-}
+export type LayerEffect =
+  | {
+      readonly kind: 'layer';
+      readonly action: 'open';
+      readonly overlay: OverlayId;
+      readonly input?: OverlayInput;
+    }
+  | {
+      readonly kind: 'layer';
+      readonly action: 'close';
+      readonly overlay: OverlayId;
+    };
 
 /** Update the fragment through the layer controller or hand off to a `mailto:` URI without pushing history. */
 export type NavigateEffect =
@@ -119,9 +127,12 @@ export class EffectRunner implements OnDestroy {
 
   /** Open or close an overlay through the layer controller; false when it had no effect. */
   layer(effect: LayerEffect): boolean {
-    return effect.action === 'open'
-      ? this.layers.open(effect.overlay)
-      : this.layers.close(effect.overlay);
+    if (effect.action === 'open') {
+      return effect.input !== undefined
+        ? this.layers.open(effect.overlay, effect.input)
+        : this.layers.open(effect.overlay);
+    }
+    return this.layers.close(effect.overlay);
   }
 
   async copy(effect: CopyEffect): Promise<boolean> {

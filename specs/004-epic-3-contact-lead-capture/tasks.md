@@ -1,4 +1,4 @@
-# Tasks: Epic 3, US12 / BMAD Story 3.1, US13 / BMAD Story 3.2 and US14 / BMAD Story 3.3
+# Tasks: Epic 3, US12 / BMAD Story 3.1, US13 / BMAD Story 3.2, US14 / BMAD Story 3.3 and US15 / BMAD Story 3.4
 
 The story is authorized by its approved BMAD story spec. Test first.
 
@@ -50,3 +50,20 @@ The story is authorized by its approved BMAD story spec. Test first.
 | AC4        | T322-T325  |
 | AC5        | T323-T325  |
 | AC6        | T324-T326  |
+
+## US15 - Service CTA Pre-Fills the Contact Composer
+
+- [x] T331 [US15] Test first then add behaviors/service-cta-prefill.behavior.ts/.spec.ts and JSONL flow log (AC1).
+- [x] T332 [US15] Add `ContactComposerInput`, `OverlayInputs`, `OverlayInput`, `OVERLAY_INPUT` in core/layers/overlay-components.ts, child `Injector` in layers.ts/.spec.ts and `LayerEffect.input` forwarding in core/effects/effects.ts/.spec.ts (AC1).
+- [x] T333 [US15] Coordinate `service-cta-prefill` + `contact-cta` in core/contact/contact-cta.ts/.spec.ts (AC1, AC2).
+- [x] T334 [US15] Inject optional `OVERLAY_INPUT` in features/contact/contact-composer.ts/.spec.ts to apply valid `serviceId` before creating `pristine` state (AC2, AC3).
+- [x] T335 [US15] Enhance features/services/services.{ts,html,spec.ts} with hydration-gated CTA attributes, `ContactCta.listen(host)` cleanup, 5th-service and no-JS tests (AC2, AC4).
+- [x] T336 [US15] Extend features/contact/contact-composer-flow.spec.ts with end-to-end Service pre-fill, edit, Header reopen, Privacy stack, `mailto:` and NFR4 checks (AC2, AC3).
+- [x] T337 [US15] Extend scripts/verify-static-build.mjs and template-content.spec.ts to reject prerendered `id="service-cta-"`; refresh Epic 3 docs and contracts/service-cta-prefill.md; full gates and browser matrix (AC4).
+
+| Acceptance | Tasks      |
+| ---------- | ---------- |
+| AC1        | T331-T333  |
+| AC2        | T333-T336  |
+| AC3        | T334, T336 |
+| AC4        | T335, T337 |

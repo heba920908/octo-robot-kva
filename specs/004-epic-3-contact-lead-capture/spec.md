@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: US12, US13 and US14 implemented; later Epic 3 stories (3.4, 3.5) pending story approval
+**Status**: US12, US13, US14 and US15 implemented; Story 3.5 pending story approval
 
 **Input**: BMAD Epic 3 in [epics.md](../../_bmad-output/planning-artifacts/epics.md) and
 [epic-3-context.md](../../_bmad-output/implementation-artifacts/epic-3-context.md).
@@ -26,11 +26,12 @@ optional WhatsApp CTA slot (3.5).
 | US12       | 3.1        | Open the Contact composer from any contact CTA | Implemented |
 | US13       | 3.2        | Privacy notice dialog                          | Implemented |
 | US14       | 3.3        | Compose and hand off a tagged lead email       | Implemented |
+| US15       | 3.4        | Service CTA pre-fills the Contact composer     | Implemented |
 
 The BMAD story Given/When/Then criteria are authoritative. Behavior-bearing scenarios cite stable IDs
-`3.1-AC-nn`, `3.2-AC-nn` and `3.3-AC-nn`; model `acceptance` metadata uses the same IDs. The
-`contact-cta`, `privacy-notice` and `contact-composer` behavior models and their table-driven tests
-merged before their adapters and UI.
+`3.1-AC-nn`, `3.2-AC-nn`, `3.3-AC-nn` and `3.4-AC-nn`; model `acceptance` metadata uses the same IDs. The
+`contact-cta`, `privacy-notice`, `contact-composer` and `service-cta-prefill` behavior models and their
+table-driven tests merged before their adapters and UI.
 
 Governing definitions: tokens `--kva-component-scrim-background-color`, `--kva-spacing-panel-w`,
 `--kva-component-privacy-notice-*`, `--kva-component-contact-composer-*`,
@@ -124,6 +125,32 @@ and real-provider `contact-composer-flow` specs, static-build checks and the bro
 6. **Given** reopen after edit or submit, **Then** the in-memory draft restores into the filled form
    in `pristine` state and never into post-submit (3.3-AC-06).
 
+### User Story 15 — Service CTA pre-fills the Contact composer (Priority: P1) — BMAD 3.4
+
+A Visitor reading `#servicios` activates a Service card's CTA and opens the Contact composer with that
+Service pre-selected and focus on the email field, while no-JS still jumps to `#contacto`.
+
+**Independent Test**: `service-cta-prefill` model, `core/layers` (`OVERLAY_INPUT`), `core/effects`
+(`LayerEffect.input`), `ContactCta` adapter, `ContactComposer`, `Services` and real-provider
+`contact-composer-flow` specs, static-build checks and the browser matrix pass.
+
+**Acceptance Scenarios**:
+
+1. **Given** the `service-cta-prefill` model and `ContactCta`, **Then** typed `serviceId` pre-fill,
+   dismiss (`close-button`, `escape`, `scrim`), `back` and `null` transitions pass with JSONL flow logs
+   at `.agents/workspace/bmad/2026-12-23/3-4/service-cta-prefill.jsonl`, and the adapter applies
+   non-null results once in order and rolls back on refused layers (3.4-AC-01).
+2. **Given** JS enabled after hydration, **When** activating any Service CTA, **Then** the composer
+   opens with that Service selected and `#composer-email` focused, allows changing Service, and
+   restores focus to `#service-cta-<originatingId>` on close (3.4-AC-02).
+3. **Given** prior Service pre-fill, edit or submit, **When** reopened from Header/Hero/Contact CTA,
+   **Then** the last Service is kept; from another Service CTA, that Service replaces `serviceId`
+   in `pristine` state while keeping `email` and `consent` intact, and Privacy notice stacks cleanly
+   with zero storage or network transmission (3.4-AC-03).
+4. **Given** JS disabled or prerendered HTML, **Then** every Service CTA remains
+   `<a class="service-cta" href="#contacto">` with no `id="service-cta-*"`, `data-contact-cta`,
+   `data-service-id` or `aria-haspopup`; a content-only 5th Service works automatically (3.4-AC-04).
+
 ## Edge Cases
 
 - Without JS the Header and Hero CTAs jump to `#contacto` and the Contact button stays a tagged `mailto:`.
@@ -140,7 +167,8 @@ and real-provider `contact-composer-flow` specs, static-build checks and the bro
 - **FR-031**: Contact composer opened from every contact CTA (PRD FR6; UX-DR23, UX-DR25; AD-1, AD-5..AD-9).
 - **FR-032**: Privacy notice dialog opened from the footer and from the composer consent link (PRD FR14; UX-DR24; AD-1, AD-3, AD-5, AD-7, AD-8).
 - **FR-033**: Contact composer validation, tagged Spanish `mailto:` hand-off, post-submit confirmation and copy fallback, and in-memory draft restore with zero persistence or transmission (PRD FR11–FR14, NFR4; UX-DR23; AD-1, AD-3, AD-5..AD-9).
-- Out of scope: Service CTA pre-fill (3.4), WhatsApp CTA slot (3.5).
+- **FR-034**: Service card CTA pre-fills the Contact composer via typed `OVERLAY_INPUT` (`serviceId`) with post-hydration hooks and no-JS `#contacto` fallback (PRD FR6, NFR2/4/5; UX-DR13/23/25/30; AD-1, AD-3, AD-5..AD-8, AD-12).
+- Out of scope: WhatsApp CTA slot (3.5).
 
 ## Key Entities
 
@@ -156,4 +184,4 @@ and real-provider `contact-composer-flow` specs, static-build checks and the bro
 ## Assumptions
 
 - The composer keeps token-styled native controls and is not lazy-loaded while the initial bundle stays
-  below 500 kB (measured 482.91 kB raw / 113.67 kB transfer after US14).
+  below 500 kB (measured 486.06 kB raw / 114.16 kB transfer after US15; +3.15 kB raw / +0.49 kB transfer vs. US14).

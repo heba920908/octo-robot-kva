@@ -37,6 +37,7 @@ import {
   COMPOSER_EMAIL_ID,
   COMPOSER_INTRO_ID,
   COMPOSER_TITLE_ID,
+  OVERLAY_INPUT,
 } from '../../core/layers/overlay-components';
 
 /** Contact composer: validation, tagged `mailto:` hand-off, post-submit fallback and draft restore. */
@@ -52,6 +53,7 @@ export class ContactComposer {
   private readonly cta = inject(ContactCta);
   private readonly effects = inject(EffectRunner);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly overlayInput = inject(OVERLAY_INPUT, { optional: true });
   protected readonly draft = inject(ContactDraft);
 
   private readonly fallbackEmailElement = viewChild<ElementRef<HTMLElement>>('fallbackEmail');
@@ -119,13 +121,7 @@ export class ContactComposer {
     this.services.map((service) => [service.id, service.name]),
   );
 
-  private readonly state = signal<ContactComposerState>(
-    createInitialComposerState({
-      email: this.draft.email(),
-      serviceId: this.draft.serviceId(),
-      consent: this.draft.consent(),
-    }),
-  );
+  private readonly state = signal<ContactComposerState>(this.buildInitialState());
   protected readonly errorSummary = signal('');
   protected readonly copyState = signal<CopyAddressState>({ kind: 'idle' });
   protected readonly copyLiveStatus = signal('');
@@ -257,6 +253,18 @@ export class ContactComposer {
 
   protected async onCopyAddress(): Promise<void> {
     await this.dispatchCopy({ type: 'request-copy', address: this.contactEmail });
+  }
+
+  private buildInitialState(): ContactComposerState {
+    const prefillServiceId = this.overlayInput?.serviceId;
+    if (typeof prefillServiceId === 'string' && this.knownIds.has(prefillServiceId)) {
+      this.draft.setServiceId(prefillServiceId);
+    }
+    return createInitialComposerState({
+      email: this.draft.email(),
+      serviceId: this.draft.serviceId(),
+      consent: this.draft.consent(),
+    });
   }
 
   /** Keeps `state().draft` aligned with live external `ContactDraft` updates while the form is open. */

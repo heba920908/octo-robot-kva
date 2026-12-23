@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { serviceCtaPrefill } from '../../behaviors/service-cta-prefill.behavior';
 import { ContentFacade } from '../content/content-facade';
 import { EffectRunner } from '../effects/effects';
 import { LayerController } from '../layers/layers';
@@ -31,7 +32,9 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
     menu = TestBed.inject(MobileMenu);
     const runner = TestBed.inject(EffectRunner);
     vi.spyOn(runner, 'layer').mockImplementation((effect) => {
-      calls.push(`layer:${effect.action}:${effect.overlay}`);
+      const input =
+        effect.action === 'open' && effect.input?.serviceId ? `:${effect.input.serviceId}` : '';
+      calls.push(`layer:${effect.action}:${effect.overlay}${input}`);
       return layerResult;
     });
     vi.spyOn(runner, 'focus').mockImplementation((effect) => {
@@ -45,7 +48,11 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
       <a href="#contacto" data-contact-cta="hero"></a>
       <a href="mailto:a@b.mx" data-contact-cta="contact-section"></a>
       <a href="#contacto" data-contact-cta="bogus"></a>
-      <a href="#contacto"></a>`;
+      <a href="#contacto"></a>
+      <a id="service-cta-instalaciones" href="#contacto" data-contact-cta="service" data-service-id="instalaciones"><span id="service-inner">y</span></a>
+      <a id="service-cta-datos" href="#contacto" data-contact-cta="service" data-service-id="servicios-de-datos"></a>
+      <a href="#contacto" data-contact-cta="service" data-service-id="desconocido"></a>
+      <a href="#contacto" data-contact-cta="service"></a>`;
     document.body.appendChild(host);
     stop = adapter.listen(host);
   });
@@ -224,5 +231,171 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
     cta('hero').dispatchEvent(click());
 
     expect(calls).toEqual([]);
+  });
+
+  describe('service-cta-prefill coordination (3.4-AC-01, 3.4-AC-02)', () => {
+    const serviceCta = (id: string) =>
+      host.querySelector(`[data-contact-cta="service"][data-service-id="${id}"]`) as Element;
+    const dismiss = (reason: 'escape' | 'scrim', selectOpen = false) => {
+      (
+        layers as unknown as { dismissHandlers: Set<(...args: unknown[]) => void> }
+      ).dismissHandlers.forEach((handler) => handler('contact-composer', reason, selectOpen));
+    };
+    const triggerBack = (overlay = 'contact-composer') => {
+      (layers as unknown as { backHandlers: Set<(overlay: string) => void> }).backHandlers.forEach(
+        (handler) => handler(overlay),
+      );
+    };
+
+    it('opens the composer with typed serviceId input once from a plain click and prevents the anchor', () => {
+      const transition = vi.spyOn(serviceCtaPrefill, 'transition');
+      const event = click();
+
+      serviceCta('instalaciones').dispatchEvent(event);
+
+      expect(transition).toHaveBeenCalledTimes(1);
+      expect(calls).toEqual(['layer:open:contact-composer:instalaciones']);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('opens from a click on a child element inside a Service CTA', () => {
+      host.querySelector('#service-inner')?.dispatchEvent(click());
+
+      expect(calls).toEqual(['layer:open:contact-composer:instalaciones']);
+    });
+
+    it.each([
+      ['ctrl', { ctrlKey: true }],
+      ['meta', { metaKey: true }],
+      ['shift', { shiftKey: true }],
+      ['alt', { altKey: true }],
+      ['middle button', { button: 1 }],
+    ])('leaves a %s click on a Service CTA to the native #contacto anchor', (_name, init) => {
+      const event = click(init);
+
+      serviceCta('instalaciones').dispatchEvent(event);
+
+      expect(calls).toEqual([]);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('applies nothing and leaves native #contacto for unknown or missing data-service-id', () => {
+      const unknownEvent = click();
+      serviceCta('desconocido').dispatchEvent(unknownEvent);
+
+      const missingIdCta = host.querySelector(
+        '[data-contact-cta="service"]:not([data-service-id])',
+      ) as Element;
+      const missingEvent = click();
+      missingIdCta.dispatchEvent(missingEvent);
+
+      expect(calls).toEqual([]);
+      expect(unknownEvent.defaultPrevented).toBe(false);
+      expect(missingEvent.defaultPrevented).toBe(false);
+    });
+
+    it('routes close(), Esc, scrim and Back to service-cta-prefill and restores focus to #service-cta-<id>', () => {
+      serviceCta('instalaciones').dispatchEvent(click());
+      calls.length = 0;
+
+      expect(adapter.close()).toBe(true);
+      expect(adapter.close()).toBe(false);
+      expect(calls).toEqual(['layer:close:contact-composer', 'focus:service-cta-instalaciones']);
+
+      calls.length = 0;
+      serviceCta('instalaciones').dispatchEvent(click());
+      calls.length = 0;
+      dismiss('escape', true);
+      expect(calls).toEqual([]);
+      dismiss('escape', false);
+      expect(calls).toEqual(['layer:close:contact-composer', 'focus:service-cta-instalaciones']);
+
+      calls.length = 0;
+      serviceCta('servicios-de-datos').dispatchEvent(click());
+      calls.length = 0;
+      dismiss('scrim');
+      expect(calls).toEqual([
+        'layer:close:contact-composer',
+        'focus:service-cta-servicios-de-datos',
+      ]);
+
+      calls.length = 0;
+      serviceCta('servicios-de-datos').dispatchEvent(click());
+      calls.length = 0;
+      triggerBack('contact-composer');
+      expect(calls).toEqual(['focus:service-cta-servicios-de-datos']);
+    });
+
+    it('blocks cross-model open while open and restores standard Header focus after Service close', () => {
+      serviceCta('instalaciones').dispatchEvent(click());
+      calls.length = 0;
+
+      const headerWhileOpen = click();
+      cta('header').dispatchEvent(headerWhileOpen);
+      expect(calls).toEqual([]);
+      expect(headerWhileOpen.defaultPrevented).toBe(false);
+
+      adapter.close();
+      calls.length = 0;
+
+      cta('header').dispatchEvent(click());
+      const serviceWhileOpen = click();
+      serviceCta('instalaciones').dispatchEvent(serviceWhileOpen);
+      expect(serviceWhileOpen.defaultPrevented).toBe(false);
+      expect(calls).toEqual(['layer:open:contact-composer']);
+
+      calls.length = 0;
+      adapter.close();
+      expect(calls).toEqual(['layer:close:contact-composer', 'focus:header-cta']);
+    });
+
+    it('closes the Mobile menu first when opening from a Service CTA, and aborts if menu refuses close', () => {
+      menu.dispatch({ type: 'open' });
+      calls.length = 0;
+      vi.spyOn(layers, 'active').mockReturnValue(null);
+
+      serviceCta('instalaciones').dispatchEvent(click());
+
+      expect(calls).toEqual([
+        'layer:close:mobile-menu',
+        'layer:open:contact-composer:instalaciones',
+      ]);
+      expect(menu.open()).toBe(false);
+
+      adapter.close();
+      menu.dispatch({ type: 'open' });
+      calls.length = 0;
+      vi.spyOn(layers, 'active').mockReturnValue('mobile-menu');
+      const blocked = click();
+
+      serviceCta('instalaciones').dispatchEvent(blocked);
+
+      expect(calls).toEqual(['layer:close:mobile-menu']);
+      expect(blocked.defaultPrevented).toBe(false);
+    });
+
+    it('rolls back service-cta-prefill state on refused open or refused close', () => {
+      layerResult = false;
+      const refused = click();
+      serviceCta('instalaciones').dispatchEvent(refused);
+      expect(refused.defaultPrevented).toBe(false);
+      expect(adapter.requestServicePrefill('instalaciones')).toBe(false);
+
+      layerResult = true;
+      calls.length = 0;
+      expect(adapter.requestServicePrefill('instalaciones')).toBe(true);
+      expect(calls).toEqual(['layer:open:contact-composer:instalaciones']);
+
+      // Refused close (e.g. stacked Privacy notice above) keeps open state and skips focus.
+      layerResult = false;
+      calls.length = 0;
+      expect(adapter.close()).toBe(false);
+      expect(calls).toEqual(['layer:close:contact-composer']);
+
+      layerResult = true;
+      calls.length = 0;
+      expect(adapter.close()).toBe(true);
+      expect(calls).toEqual(['layer:close:contact-composer', 'focus:service-cta-instalaciones']);
+    });
   });
 });

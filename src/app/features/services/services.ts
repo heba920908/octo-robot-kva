@@ -3,7 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  type ElementRef,
+  ElementRef,
   afterNextRender,
   computed,
   inject,
@@ -16,6 +16,8 @@ import {
   type ServiceCardDisclosureEvent,
   type ServiceCardDisclosureState,
 } from '../../behaviors/service-card-disclosure.behavior';
+import { serviceCtaInvokerId } from '../../behaviors/service-cta-prefill.behavior';
+import { ContactCta } from '../../core/contact/contact-cta';
 import { ContentFacade } from '../../core/content/content-facade';
 import { EffectRunner, type Effect } from '../../core/effects/effects';
 import { ResponsiveImage } from '../../shared/responsive-image/responsive-image';
@@ -33,9 +35,11 @@ const TOGGLE_SELECTOR = 'button.service-toggle';
 })
 export class Services {
   private readonly content = inject(ContentFacade);
+  private readonly contact = inject(ContactCta);
   private readonly effects = inject(EffectRunner);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
 
   protected readonly title = this.content.format('servicesTitle');
@@ -57,6 +61,7 @@ export class Services {
       const collapsed = toggleable && !expanded;
       return {
         service,
+        ctaId: serviceCtaInvokerId(service.id),
         toggleable,
         expanded,
         items: collapsed
@@ -72,6 +77,8 @@ export class Services {
   constructor() {
     let cleanup: (() => void) | null = null;
     afterNextRender(() => {
+      const stopContact = this.contact.listen(this.host);
+      cleanup = () => stopContact();
       this.enhanced.set(true);
       const view = this.document.defaultView;
       if (typeof view?.matchMedia === 'function') {

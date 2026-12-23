@@ -1,13 +1,14 @@
 # Implementation Plan: Epic 3 — Contact and Lead Capture
 
-**Branch**: `004-epic-3-contact-lead-capture` | **Date**: 2026-12-22 | **Spec**: [spec.md](spec.md)
+**Branch**: `004-epic-3-contact-lead-capture` | **Date**: 2026-12-23 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 
 Deliver Epic 3 lead-capture overlays incrementally on top of `core/layers`: `contact-cta` and the
 composer shell (US12 / 3.1), stacked `privacy-notice` dialog from footer and composer (US13 / 3.2),
-and `contact-composer` validation, tagged Spanish `mailto:` hand-off, post-submit fallback and
-in-memory draft restore (US14 / 3.3).
+`contact-composer` validation, tagged Spanish `mailto:` hand-off, post-submit fallback and
+in-memory draft restore (US14 / 3.3), and `service-cta-prefill` typed overlay input pre-fill from
+Service card CTAs (US15 / 3.4).
 
 ## Technical Context
 
@@ -29,6 +30,11 @@ Pattern sources: `service-card-disclosure.behavior.ts` and `copy-address.behavio
   `NavigateEffect` + `MAILTO_NAVIGATOR`, `announce()` cancel handle),
   `features/contact/contact-composer.{ts,html,scss,spec.ts}`,
   `features/contact/contact-composer-flow.spec.ts`.
+- US15: `behaviors/service-cta-prefill.behavior.ts`, `core/layers/{overlay-components,layers}.ts`
+  (`ContactComposerInput`, `OverlayInputs`, `OverlayInput`, `OVERLAY_INPUT`, child `Injector`),
+  `core/effects/effects.ts` (`LayerEffect` open `input`), `core/contact/contact-cta.ts`,
+  `features/contact/contact-composer.ts`, `features/services/services.{ts,html,spec.ts}`,
+  `features/contact/contact-composer-flow.spec.ts`, `scripts/verify-static-build.mjs`.
 
 ## Execution order
 

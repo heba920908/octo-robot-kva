@@ -3,6 +3,25 @@ import { InjectionToken, type Type } from '@angular/core';
 /** Overlays that open as Material dialogs; the Mobile menu is not a dialog. */
 export type ModalLayerId = 'contact-composer' | 'project-detail' | 'privacy-notice';
 
+/** Typed input passed to the Contact composer overlay when opened with pre-fill data. */
+export interface ContactComposerInput {
+  readonly serviceId?: string;
+}
+
+/** Map of modal overlay ids to their typed open inputs (AD-1). */
+export interface OverlayInputs {
+  readonly 'contact-composer': ContactComposerInput;
+}
+
+/** Union of all typed overlay inputs accepted by `LayerController.open`. */
+export type OverlayInput = OverlayInputs[keyof OverlayInputs];
+
+/**
+ * Provides typed input to an overlay component opened through `LayerController.open(overlay, input)`.
+ * Always inject with `{ optional: true }`; absent when opened without input.
+ */
+export const OVERLAY_INPUT = new InjectionToken<OverlayInput>('OVERLAY_INPUT');
+
 /** Id of the composer's email field; the dialog focuses it on open. */
 export const COMPOSER_EMAIL_ID = 'composer-email';
 /** Ids of the composer heading and intro that label and describe the dialog. */
