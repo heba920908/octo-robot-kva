@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heba920908.github.io/octo-robot-kva/schemas/project.schema.json",
+  "title": "Project content",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "serviceId", "placeholder", "photos"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "title": { "type": "string", "pattern": "\\S" },
+    "serviceId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "placeholder": { "type": "boolean" },
+    "photos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "alt", "source", "license"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "alt": { "type": "string", "pattern": "\\S", "maxLength": 125 },
+          "source": { "type": "string", "const": "Brochure kVA 2025" },
+          "license": { "type": "string", "const": "supplied by kVA" }
+        }
+      }
+    },
+    "summary": { "type": "string", "pattern": "\\S" },
+    "scope": { "type": "string", "pattern": "\\S" },
+    "outcome": { "type": "string", "pattern": "\\S" },
+    "location": { "type": "string", "pattern": "\\S" },
+    "year": { "type": "integer", "minimum": 1 },
+    "standards": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "\\S" }
+    },
+    "client": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+  }
+}
