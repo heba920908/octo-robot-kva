@@ -37,12 +37,54 @@ After any UI, content, metadata, routing, or build change, test in a real browse
    (`Angular hydrated ... component(s)` in development; no hydration warnings or `NG05xx` errors).
 4. In production preview, confirm `app-root[ng-server-context="ssg"]` and `#ng-state` exist.
 
-**GitHub Copilot:** use the integrated browser tools (`open_browser_page`, `read_page`,
-`screenshot_page`, and `run_playwright_code` for console and network checks).
+#### Choose a browser tool (check availability first)
+Detect what your harness provides **before** testing, and use the first option that is available:
 
-**Other harnesses or humans:** use Playwright against the same URLs, for example
-`npx playwright open http://localhost:4300/octo-robot-kva/`, or a Playwright script that records
-`console` and `requestfailed` events. Do not add Playwright as a dependency without a story.
+1. **Copilot integrated browser tools** (GitHub Copilot in VS Code). These are often
+   *deferred*, so search for them with your tool-search tool (for example, "browser page
+   navigate screenshot playwright") before you decide they are missing. Tools:
+   `openBrowserPage`, `navigatePage`, `readPage`, `screenshotPage`, `clickElement`,
+   `typeInPage`, `hoverElement`, `handleDialog`, and `runPlaywrightCode`. Use
+   `runPlaywrightCode` for console, network, and DOM assertions.
+2. **Playwright MCP server** (other harnesses). If `browser_*` tools such as
+   `browser_navigate`, `browser_snapshot`, `browser_console_messages`, and
+   `browser_network_requests` are exposed, use them.
+3. **Playwright library (any harness or human).** Playwright is **not** a project dependency, so
+   do not add it to `package.json` without a story. Install it into the git-ignored sandbox
+   instead:
+
+   ```bash
+   npm install --prefix .agents/workspace/playwright --no-save playwright
+   (cd .agents/workspace/playwright && npx --no-install playwright install chromium)
+   ```
+
+   Then put a script such as `.agents/workspace/playwright/check.mjs` in that folder and run
+   `node .agents/workspace/playwright/check.mjs`:
+
+   ```js
+   import { chromium } from 'playwright';
+   const url = process.argv[2] ?? 'http://localhost:4300/octo-robot-kva/';
+   const browser = await chromium.launch();
+   const page = await browser.newPage();
+   const problems = [];
+   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
+   page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+   await page.goto(url, { waitUntil: 'networkidle' });
+   console.log({
+     title: await page.title(),
+     lang: await page.getAttribute('html', 'lang'),
+     h1Count: await page.locator('h1').count(),
+     ssg: await page.locator('app-root[ng-server-context="ssg"]').count(),
+     ngState: await page.locator('#ng-state').count(),
+     problems,
+   });
+   await browser.close();
+   ```
+
+   For manual inspection, run `npx --prefix .agents/workspace/playwright playwright open <url>`.
+
+If none of these is available, do not silently skip browser testing. Report it to the user and
+list the checks that were not performed.
 
 Stop dev and preview servers when finished.
 

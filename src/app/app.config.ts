@@ -2,6 +2,9 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideHttpClient } from '@angular/common/http';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideKvaIcons } from './core/icons/icons';
+import { OVERLAY_COMPONENTS } from './core/layers/overlay-components';
+import { ContactComposer } from './features/contact/contact-composer';
+import { PrivacyDialog } from './features/privacy/privacy-dialog';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -9,5 +12,9 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(),
     provideHttpClient(),
     provideKvaIcons(),
+    {
+      provide: OVERLAY_COMPONENTS,
+      useValue: { 'contact-composer': ContactComposer, 'privacy-notice': PrivacyDialog },
+    },
   ],
 };

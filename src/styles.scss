@@ -203,6 +203,53 @@ html[data-kva-layer] {
   overflow: hidden;
 }
 
+// The overlay DOM lives outside component encapsulation, so the modal panels are styled here.
+.kva-scrim {
+  background-color: var(--kva-component-scrim-background-color);
+}
+
+.kva-composer-panel {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100%;
+  animation: kva-panel-in var(--kva-motion-duration-base) var(--kva-motion-easing-standard);
+}
+
+@media (width >= 768px) {
+  .kva-composer-panel {
+    width: var(--kva-component-contact-composer-width);
+  }
+}
+
+.cdk-overlay-pane.kva-privacy-panel {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100%;
+}
+
+@media (width >= 768px) {
+  .cdk-overlay-pane.kva-privacy-panel {
+    width: var(--kva-component-privacy-notice-width);
+    height: calc(100% - 2 * var(--kva-spacing-8));
+  }
+}
+
+@keyframes kva-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kva-composer-panel {
+    animation: none;
+  }
+
+  .cdk-overlay-backdrop {
+    transition: none;
+  }
+}
+
 html {
   scroll-padding-top: calc(var(--kva-shell-header-offset) + var(--kva-spacing-4));
 }

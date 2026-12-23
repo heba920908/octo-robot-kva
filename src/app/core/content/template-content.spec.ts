@@ -231,6 +231,30 @@ describe('production validation exclusion (AC5)', () => {
     expect(contaminated.output).toContain('emitted validation code or content schema');
   });
 
+  it('allows data-service-id on Service articles but rejects it on Service CTA anchors', () => {
+    const article = '<article><h3>Instalaciones</h3>';
+    const withArticleId = (html: string) =>
+      html.replace(article, '<article data-service-id="instalaciones"><h3>Instalaciones</h3>');
+    const clean = runStaticVerificationFixture('', withArticleId);
+    expect(clean.status, clean.output).toBe(0);
+
+    for (const anchor of [
+      '<a class="service-cta" data-service-id="instalaciones" href="#contacto">',
+      '<a data-service-id="instalaciones" href="#contacto" class="extra service-cta extra">',
+    ]) {
+      const contaminated = runStaticVerificationFixture('', (html) =>
+        withArticleId(html).replace(
+          /(<article data-service-id="instalaciones">[\s\S]*?)<a class="service-cta" href="#contacto">/,
+          `$1${anchor}`,
+        ),
+      );
+      expect(contaminated.status, contaminated.output).toBe(1);
+      expect(contaminated.output).toContain(
+        'Prerendered Service CTA anchors must not carry data-service-id',
+      );
+    }
+  });
+
   it.each([
     [
       'the Hero image preload',
@@ -356,6 +380,143 @@ describe('production validation exclusion (AC5)', () => {
       (html: string) =>
         html.replace('<li>Gestoría técnica</li>', '<li style="display:none">Gestoría técnica</li>'),
       'Prerendered #servicios must not hide any Sub-service list or item',
+    ],
+    [
+      'a prerendered aria-haspopup on a contact CTA',
+      (html: string) =>
+        html.replace('class="header-cta" href', 'class="header-cta" aria-haspopup="dialog" href'),
+      'Prerendered dialog triggers must not carry aria-haspopup',
+    ],
+    [
+      'prerendered Contact composer markup',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><div id="composer-email"></div>'),
+      'Prerendered HTML must not contain Contact composer markup',
+    ],
+    [
+      'a prerendered app-contact-composer element',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><app-contact-composer></app-contact-composer>',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered kva-composer-panel class',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><div class="kva-composer-panel"></div>',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered header-cta id',
+      (html: string) =>
+        html.replace('<a class="header-cta"', '<a id="header-cta" class="header-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered hero-cta id',
+      (html: string) => html.replace('<a href="#contacto"', '<a id="hero-cta" href="#contacto"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered contact-cta id',
+      (html: string) =>
+        html.replace('<a class="contact-cta"', '<a id="contact-cta" class="contact-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered service-cta-* id',
+      (html: string) =>
+        html.replace(
+          '<a class="service-cta"',
+          '<a id="service-cta-instalaciones" class="service-cta"',
+        ),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered contact-CTA hook',
+      (html: string) =>
+        html.replace('<a class="header-cta"', '<a data-contact-cta="header" class="header-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered service contact-CTA hook',
+      (html: string) =>
+        html.replace('<a class="service-cta"', '<a data-contact-cta="service" class="service-cta"'),
+      'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+    ],
+    [
+      'a prerendered privacy-CTA hook',
+      (html: string) =>
+        html.replace('<a href="#aviso">', '<a data-privacy-cta="footer" href="#aviso">'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'prerendered Privacy dialog markup',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><div id="privacy-body"></div>'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered footer-privacy-link id',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><a id="footer-privacy-link"></a>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered composer-privacy-link id',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><a id="composer-privacy-link"></a>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered privacy dialog title',
+      (html: string) =>
+        html.replace('<section id="aviso">', '<section id="aviso"><h2 id="privacy-title"></h2>'),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered app-privacy-dialog element',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><app-privacy-dialog></app-privacy-dialog>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered kva-privacy-panel class',
+      (html: string) =>
+        html.replace(
+          '<section id="aviso">',
+          '<section id="aviso"><div class="kva-privacy-panel"></div>',
+        ),
+      'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+    ],
+    [
+      'a prerendered aria-haspopup on the footer privacy link',
+      (html: string) =>
+        html.replace('<a href="#aviso">', '<a aria-haspopup="dialog" href="#aviso">'),
+      'Prerendered dialog triggers must not carry aria-haspopup',
+    ],
+    [
+      'the tagged mailto on the Contact button',
+      (html: string) =>
+        html.replace(
+          '<a class="contact-cta" href="mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto">',
+          '<a class="contact-cta" href="#contacto">',
+        ),
+      'Contact CTA link must be prerendered in #contacto',
     ],
     [
       'the Hero secondary CTA to #servicios',

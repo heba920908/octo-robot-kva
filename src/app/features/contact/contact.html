@@ -48,7 +48,14 @@
           }
         </li>
       </ul>
-      <a class="contact-cta" [href]="emailHref">{{ ctaLabel }}</a>
+      <a
+        class="contact-cta"
+        [href]="emailHref"
+        [attr.id]="enhanced() ? 'contact-cta' : null"
+        [attr.data-contact-cta]="enhanced() ? 'contact-section' : null"
+        [attr.aria-haspopup]="enhanced() ? 'dialog' : null"
+        >{{ ctaLabel }}</a
+      >
     </div>
   </div>
 </section>

@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
 import { appConfig } from '../../app.config';
 import { ContentFacade } from '../../core/content/content-facade';
+import { ContactCta } from '../../core/contact/contact-cta';
+import { EffectRunner } from '../../core/effects/effects';
 import { LayerController } from '../../core/layers/layers';
 import { SectionNavigation } from '../../core/navigation/section-navigation';
 import { Header } from './header';
@@ -116,11 +118,36 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
     expect(nav.querySelectorAll('a.header-link')).toHaveLength(2);
     const sheetCta = nav.querySelector('a.header-cta-sheet') as HTMLAnchorElement;
     expect(sheetCta.getAttribute('href')).toBe('#contacto');
-    expect(sheetCta.dataset['sectionTarget']).toBe('contacto');
+    expect(sheetCta.hasAttribute('data-section-target')).toBe(false);
     expect(sheetCta.textContent?.trim()).toBe('Cotiza tu proyecto');
     expect(element.querySelectorAll('a.header-cta')).toHaveLength(2);
     expect(element.querySelector('dialog')).toBeNull();
     expect(element.querySelector('[inert]')).toBeNull();
+  });
+
+  it('adds the composer hooks to both CTAs only after hydration (3.1-AC-03)', () => {
+    const { fixture, element } = render(['hero', 'contacto']);
+    const bar = element.querySelector('a.header-cta:not(.header-cta-sheet)') as HTMLAnchorElement;
+    const sheet = element.querySelector('a.header-cta-sheet') as HTMLAnchorElement;
+
+    expect(bar.id).toBe('header-cta');
+    expect(bar.dataset['contactCta']).toBe('header');
+    expect(sheet.dataset['contactCta']).toBe('header-sheet');
+    expect(bar.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(sheet.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(bar.getAttribute('href')).toBe('#contacto');
+    expect(sheet.getAttribute('href')).toBe('#contacto');
+
+    (fixture.componentInstance as unknown as { enhanced: { set(v: boolean): void } }).enhanced.set(
+      false,
+    );
+    fixture.detectChanges();
+    for (const link of [bar, sheet]) {
+      expect(link.hasAttribute('data-contact-cta')).toBe(false);
+      expect(link.hasAttribute('aria-haspopup')).toBe(false);
+    }
+    expect(bar.hasAttribute('id')).toBe(false);
+    expect(sheet.hasAttribute('id')).toBe(false);
   });
 
   it('keeps DOM (Tab) order logo, nav, bar CTA, menu button to match the desktop visual order', () => {
@@ -335,6 +362,9 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
       });
 
       afterEach(() => {
+        TestBed.inject(LayerController).ngOnDestroy();
+        TestBed.tick();
+        document.querySelector('.cdk-overlay-container')?.replaceChildren();
         main.remove();
         footer.remove();
         window.history.replaceState(null, '', '/');
@@ -427,11 +457,7 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
         fixture.destroy();
       });
 
-      it.each([
-        ['nav link', 'a.header-link'],
-        ['sheet CTA', 'a.header-cta-sheet'],
-        ['bar CTA', 'a.header-cta:not(.header-cta-sheet)'],
-      ])(
+      it.each([['nav link', 'a.header-link']])(
         'closes before section navigation focuses the heading and sets the fragment from the %s (AC-05)',
         async (_name, selector) => {
           const { fixture, element, toggle, click } = await renderEnhanced();
@@ -457,6 +483,43 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
           expect(window.location.hash).toBe('#contacto');
           expect(back).toHaveBeenCalledTimes(1);
           expect(push).toHaveBeenCalledTimes(1);
+          fixture.destroy();
+        },
+      );
+
+      it.each([
+        ['sheet CTA', 'a.header-cta-sheet', 'menu-toggle'],
+        ['bar CTA', 'a.header-cta:not(.header-cta-sheet)', 'header-cta'],
+      ])(
+        'closes the menu first, then opens the composer from the %s and returns focus (3.1-AC-03)',
+        async (_name, selector, focusId) => {
+          const { fixture, element, toggle, click } = await renderEnhanced();
+          const runner = TestBed.inject(EffectRunner);
+          const layer = vi.spyOn(runner, 'layer');
+          const focus = vi.spyOn(runner, 'focus');
+          const cta = TestBed.inject(ContactCta);
+          click(toggle);
+          await fixture.whenStable();
+          const link = element.querySelector(selector) as HTMLAnchorElement;
+          const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+          const open = vi.spyOn(cta, 'request');
+
+          link.dispatchEvent(event);
+          await fixture.whenStable();
+
+          expect(open).toHaveBeenCalledTimes(1);
+          expect(event.defaultPrevented).toBe(true);
+          expect(layer.mock.calls.map(([effect]) => `${effect.action}:${effect.overlay}`)).toEqual([
+            'open:mobile-menu',
+            'close:mobile-menu',
+            'open:contact-composer',
+          ]);
+          expect(toggle.getAttribute('aria-expanded')).toBe('false');
+          expect(section.scrollIntoView).not.toHaveBeenCalled();
+          expect(window.location.hash).toBe('');
+
+          cta.close();
+          expect(focus).toHaveBeenLastCalledWith({ kind: 'focus', target: focusId });
           fixture.destroy();
         },
       );

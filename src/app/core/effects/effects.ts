@@ -1,6 +1,7 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, inject, type OnDestroy } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Injectable, InjectionToken, PLATFORM_ID, inject, type OnDestroy } from '@angular/core';
 import { LayerController, type LayerId } from '../layers/layers';
+import type { OverlayInput } from '../layers/overlay-components';
 
 /** Closed effect union; only the effect runner executes these. */
 
@@ -14,17 +15,51 @@ export interface FocusEffect {
 }
 
 /** Open or close an overlay through the layer controller. */
-export interface LayerEffect {
-  readonly kind: 'layer';
-  readonly action: 'open' | 'close';
-  readonly overlay: OverlayId;
-}
+export type LayerEffect =
+  | {
+      readonly kind: 'layer';
+      readonly action: 'open';
+      readonly overlay: OverlayId;
+      readonly input?: OverlayInput;
+    }
+  | {
+      readonly kind: 'layer';
+      readonly action: 'close';
+      readonly overlay: OverlayId;
+    };
 
-/** Update the fragment through the layer controller; `replace` avoids a new history entry. */
-export interface NavigateEffect {
-  readonly kind: 'navigate';
-  readonly fragment: string;
-  readonly replace: boolean;
+/** Update the fragment through the layer controller or hand off to a `mailto:` URI without pushing history. */
+export type NavigateEffect =
+  | {
+      readonly kind: 'navigate';
+      readonly fragment: string;
+      readonly replace: boolean;
+    }
+  | {
+      readonly kind: 'navigate';
+      readonly href: string;
+    };
+
+/** Hook used by `EffectRunner.navigate` for `mailto:` hand-offs; override in tests. */
+export const MAILTO_NAVIGATOR = new InjectionToken<(href: string) => void>('MAILTO_NAVIGATOR', {
+  providedIn: 'root',
+  factory: () => {
+    const doc = inject(DOCUMENT);
+    const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    return (href: string) => {
+      if (!browser) return;
+      const view = doc.defaultView;
+      if (view) view.location.href = href;
+    };
+  },
+});
+
+export function isMailtoHref(href: string): boolean {
+  return (
+    typeof href === 'string' &&
+    !/[\s\x00-\x1f\x7f]/.test(href) &&
+    /^mailto:[^/?#\s@]+@[^/?#\s@]+/.test(href)
+  );
 }
 
 /** Write plain text to the clipboard. */
@@ -61,8 +96,8 @@ export interface AnnounceOptions {
 export class EffectRunner implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly layers = inject(LayerController);
-  private announceDelayId: ReturnType<typeof setTimeout> | null = null;
-  private announceHoldId: ReturnType<typeof setTimeout> | null = null;
+  private readonly mailtoNavigate = inject(MAILTO_NAVIGATOR);
+  private readonly cancelers = new Set<() => void>();
 
   /** Focus the target; false when absent. */
   focus(effect: FocusEffect): boolean {
@@ -80,16 +115,24 @@ export class EffectRunner implements OnDestroy {
     return true;
   }
 
-  /** Only history replacement exists; a new entry is never created. */
+  /** Replace a fragment through `core/layers` or hand off a `mailto:` URI; never pushes history. */
   navigate(effect: NavigateEffect): boolean {
+    if ('href' in effect) {
+      if (!isMailtoHref(effect.href)) return false;
+      this.mailtoNavigate(effect.href);
+      return true;
+    }
     return effect.replace && this.layers.replaceFragment(effect.fragment);
   }
 
   /** Open or close an overlay through the layer controller; false when it had no effect. */
   layer(effect: LayerEffect): boolean {
-    return effect.action === 'open'
-      ? this.layers.open(effect.overlay)
-      : this.layers.close(effect.overlay);
+    if (effect.action === 'open') {
+      return effect.input !== undefined
+        ? this.layers.open(effect.overlay, effect.input)
+        : this.layers.open(effect.overlay);
+    }
+    return this.layers.close(effect.overlay);
   }
 
   async copy(effect: CopyEffect): Promise<boolean> {
@@ -124,30 +167,50 @@ export class EffectRunner implements OnDestroy {
     effect: AnnounceEffect,
     setLiveText: (message: string) => void,
     options?: AnnounceOptions,
-  ): void {
-    this.clearAnnounceTimers();
+  ): () => void {
+    let delayId: ReturnType<typeof setTimeout> | null = null;
+    let holdId: ReturnType<typeof setTimeout> | null = null;
+    let active = true;
+
+    const cancel = () => {
+      if (!active) return;
+      active = false;
+      if (delayId !== null) {
+        clearTimeout(delayId);
+        delayId = null;
+      }
+      if (holdId !== null) {
+        clearTimeout(holdId);
+        holdId = null;
+      }
+      this.cancelers.delete(cancel);
+    };
+
+    this.cancelers.add(cancel);
     setLiveText('');
-    this.announceDelayId = setTimeout(() => {
-      this.announceDelayId = null;
+    delayId = setTimeout(() => {
+      delayId = null;
+      if (!active) return;
       setLiveText(effect.message);
       if (options?.holdMs && options.holdMs > 0) {
-        this.announceHoldId = setTimeout(() => {
-          this.announceHoldId = null;
+        holdId = setTimeout(() => {
+          holdId = null;
+          if (!active) return;
+          active = false;
+          this.cancelers.delete(cancel);
           options.onHoldComplete?.();
         }, options.holdMs);
+      } else {
+        active = false;
+        this.cancelers.delete(cancel);
       }
     }, ANNOUNCEMENT_DELAY_MS);
+
+    return cancel;
   }
 
   clearAnnounceTimers(): void {
-    if (this.announceDelayId !== null) {
-      clearTimeout(this.announceDelayId);
-      this.announceDelayId = null;
-    }
-    if (this.announceHoldId !== null) {
-      clearTimeout(this.announceHoldId);
-      this.announceHoldId = null;
-    }
+    for (const cancel of [...this.cancelers]) cancel();
   }
 
   ngOnDestroy(): void {

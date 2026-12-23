@@ -40,7 +40,15 @@
                 <mat-icon svgIcon="chevron-down" aria-hidden="true" />
               </button>
             }
-            <a class="service-cta" href="#contacto">{{ service.cta || quoteLabel }}</a>
+            <a
+              class="service-cta"
+              href="#contacto"
+              [attr.id]="enhanced() ? card.ctaId : null"
+              [attr.data-contact-cta]="enhanced() ? 'service' : null"
+              [attr.data-service-id]="enhanced() ? service.id : null"
+              [attr.aria-haspopup]="enhanced() ? 'dialog' : null"
+              >{{ service.cta || quoteLabel }}</a
+            >
           </div>
         </article>
       }

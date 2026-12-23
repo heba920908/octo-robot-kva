@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
 import { appConfig } from '../../app.config';
 import { serviceCardDisclosure } from '../../behaviors/service-card-disclosure.behavior';
+import { ContactCta } from '../../core/contact/contact-cta';
 import { ContentFacade, resolveServices } from '../../core/content/content-facade';
 import { images } from '../../core/content/images.content';
 import {
@@ -125,7 +126,7 @@ describe('Services section (#servicios) (2.1)', () => {
   });
 
   it('uses a plain #contacto anchor CTA with the default or the doc label (2.1-AC-05)', () => {
-    const { element } = render([
+    const { fixture, element } = render([
       extra('uno', 1),
       extra('dos', 2, { cta: uiStrings.serviceVisit.text }),
     ]);
@@ -136,6 +137,16 @@ describe('Services section (#servicios) (2.1)', () => {
       'Cotiza este servicio',
       'Solicita una visita técnica',
     ]);
+    (fixture.componentInstance as unknown as { enhanced: { set(v: boolean): void } }).enhanced.set(
+      false,
+    );
+    fixture.detectChanges();
+    for (const cta of ctas) {
+      expect(cta.hasAttribute('id')).toBe(false);
+      expect(cta.hasAttribute('data-contact-cta')).toBe(false);
+      expect(cta.hasAttribute('data-service-id')).toBe(false);
+      expect(cta.hasAttribute('aria-haspopup')).toBe(false);
+    }
     expect(element.querySelector('button')).toBeNull();
   });
 
@@ -434,5 +445,76 @@ describe('Services Sub-service disclosure (2.2)', () => {
     expect(css).toContain('--kva-component-button-text-text-color');
     expect(css).toMatch(/\.service-toggle:focus-visible/);
     expect(css).not.toMatch(/\.service-list[^{]*{[^}]*display:\s*none/);
+  });
+
+  describe('Service CTA pre-fill enhancement (3.4-AC-02, 3.4-AC-04)', () => {
+    it('adds hydration-gated dialog attributes and delegates plain clicks to ContactCta', async () => {
+      const { element } = await renderDisclosure({ compact: false });
+      const request = vi
+        .spyOn(TestBed.inject(ContactCta), 'requestServicePrefill')
+        .mockReturnValue(true);
+      const ctas = Array.from(element.querySelectorAll<HTMLAnchorElement>('a.service-cta'));
+
+      expect(ctas).toHaveLength(launchServices.length);
+      ctas.forEach((cta, index) => {
+        const service = launchServices[index];
+        expect(cta.getAttribute('href')).toBe('#contacto');
+        expect(cta.id).toBe(`service-cta-${service.id}`);
+        expect(cta.dataset['contactCta']).toBe('service');
+        expect(cta.dataset['serviceId']).toBe(service.id);
+        expect(cta.getAttribute('aria-haspopup')).toBe('dialog');
+      });
+
+      const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      ctas[1].dispatchEvent(plain);
+      expect(request).toHaveBeenCalledExactlyOnceWith(launchServices[1].id);
+      expect(plain.defaultPrevented).toBe(true);
+
+      request.mockClear();
+      const modified = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        ctrlKey: true,
+      });
+      ctas[1].dispatchEvent(modified);
+      expect(request).not.toHaveBeenCalled();
+      expect(modified.defaultPrevented).toBe(false);
+    });
+
+    it('enhances a content-only fifth Service CTA automatically with no component change (NFR5)', async () => {
+      const docs = [...launchServices, extra('quinto', 5)];
+      const { element } = await renderDisclosure({ compact: false, docs });
+      const request = vi
+        .spyOn(TestBed.inject(ContactCta), 'requestServicePrefill')
+        .mockReturnValue(true);
+      const fifth = element.querySelector('#service-cta-quinto') as HTMLAnchorElement;
+
+      expect(fifth).not.toBeNull();
+      expect(fifth.getAttribute('href')).toBe('#contacto');
+      expect(fifth.dataset['contactCta']).toBe('service');
+      expect(fifth.dataset['serviceId']).toBe('quinto');
+      expect(fifth.getAttribute('aria-haspopup')).toBe('dialog');
+
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      fifth.dispatchEvent(event);
+      expect(request).toHaveBeenCalledExactlyOnceWith('quinto');
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('cleans up the ContactCta listener on destroy', async () => {
+      const { fixture, element } = await renderDisclosure({ compact: false });
+      const request = vi
+        .spyOn(TestBed.inject(ContactCta), 'requestServicePrefill')
+        .mockReturnValue(true);
+      const firstCta = element.querySelector('a.service-cta') as HTMLAnchorElement;
+
+      fixture.destroy();
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      firstCta.dispatchEvent(event);
+
+      expect(request).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
   });
 });

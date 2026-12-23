@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { directContactLinks } from '../../behaviors/direct-contact-links.behavior';
 import { ContentFacade } from '../../core/content/content-facade';
 import { siteContent } from '../../core/content/site.content';
+import { PrivacyNoticeCta } from '../../core/contact/privacy-notice-cta';
 import { Footer } from './footer';
 
 async function render(site: typeof siteContent | Record<string, unknown> = siteContent) {
@@ -99,6 +100,48 @@ describe('Footer (1.5-AC-03)', () => {
     for (const type of ['activate-email', 'activate-phone'] as const) {
       expect(directContactLinks.transition({ kind: 'idle' }, { type })?.effects).toEqual([]);
     }
+  });
+
+  it('adds the dialog hooks to the privacy link only after hydration and keeps its href (3.2-AC-02)', async () => {
+    TestBed.overrideProvider(ContentFacade, {
+      useFactory: () => Object.assign(new ContentFacade(), { site: siteContent }),
+    });
+    const fixture = TestBed.createComponent(Footer);
+    const element = fixture.nativeElement as HTMLElement;
+    const link = () => element.querySelector('a[href="#aviso"]') as HTMLAnchorElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(link().id).toBe('footer-privacy-link');
+    expect(link().dataset['privacyCta']).toBe('footer');
+    expect(link().getAttribute('aria-haspopup')).toBe('dialog');
+
+    (fixture.componentInstance as unknown as { enhanced: { set(v: boolean): void } }).enhanced.set(
+      false,
+    );
+    fixture.detectChanges();
+    expect(link().hasAttribute('id')).toBe(false);
+    expect(link().hasAttribute('data-privacy-cta')).toBe(false);
+    expect(link().hasAttribute('aria-haspopup')).toBe(false);
+    expect(link().getAttribute('href')).toBe('#aviso');
+  });
+
+  it('opens the notice from a plain click and leaves modified clicks native (3.2-AC-02)', async () => {
+    const element = await render();
+    const dispatch = vi.spyOn(TestBed.inject(PrivacyNoticeCta), 'dispatch').mockReturnValue(true);
+    document.body.appendChild(element);
+    const link = element.querySelector('a[href="#aviso"]') as HTMLAnchorElement;
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+
+    link.dispatchEvent(modified);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(modified.defaultPrevented).toBe(false);
+
+    link.dispatchEvent(plain);
+    element.remove();
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'open', source: 'footer' });
+    expect(plain.defaultPrevented).toBe(true);
   });
 
   it('sizes links and uses only tokens (>= 24px, no literal colors)', () => {

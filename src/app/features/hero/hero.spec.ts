@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
+import { ContactCta } from '../../core/contact/contact-cta';
+import { SectionNavigation } from '../../core/navigation/section-navigation';
 import { ContentFacade } from '../../core/content/content-facade';
 import { hero } from '../../core/content/hero.content';
 import { images } from '../../core/content/images.content';
@@ -90,6 +92,58 @@ describe('Hero section (#inicio) (1.7)', () => {
     expect(document.activeElement).toBe(target);
     section.remove();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('adds the composer hooks to the primary CTA only after hydration (3.1-AC-03)', () => {
+    const { fixture, element } = render(['hero', 'servicios', 'contacto']);
+    const primary = element.querySelector('a.hero-cta--primary') as HTMLAnchorElement;
+    const secondary = element.querySelector('a.hero-cta--ghost') as HTMLAnchorElement;
+
+    expect(primary.id).toBe('hero-cta');
+    expect(primary.dataset['contactCta']).toBe('hero');
+    expect(primary.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(primary.getAttribute('href')).toBe('#contacto');
+    expect(secondary.hasAttribute('aria-haspopup')).toBe(false);
+    expect(secondary.hasAttribute('data-contact-cta')).toBe(false);
+
+    (fixture.componentInstance as unknown as { enhanced: { set(v: boolean): void } }).enhanced.set(
+      false,
+    );
+    fixture.detectChanges();
+    expect(primary.hasAttribute('id')).toBe(false);
+    expect(primary.hasAttribute('data-contact-cta')).toBe(false);
+    expect(primary.hasAttribute('aria-haspopup')).toBe(false);
+  });
+
+  it('opens the composer from a plain click before section navigation sees it (3.1-AC-03)', () => {
+    const section = document.createElement('section');
+    section.id = 'contacto';
+    const heading = document.createElement('h2');
+    heading.id = 'contacto-title';
+    heading.tabIndex = -1;
+    section.append(heading);
+    section.scrollIntoView = vi.fn();
+    document.body.append(section);
+    window.history.replaceState(null, '', '/');
+
+    try {
+      const { element } = render(['hero', 'contacto']);
+      const request = vi.spyOn(TestBed.inject(ContactCta), 'request').mockReturnValue(true);
+      const dispatch = vi.spyOn(TestBed.inject(SectionNavigation), 'dispatch');
+      const primary = element.querySelector('a.hero-cta--primary') as HTMLAnchorElement;
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+
+      primary.dispatchEvent(event);
+
+      expect(request).toHaveBeenCalledExactlyOnceWith('hero');
+      expect(event.defaultPrevented).toBe(true);
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(section.scrollIntoView).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('');
+    } finally {
+      section.remove();
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('shows the cover photo eager with high priority over an ink ground (AC3)', () => {

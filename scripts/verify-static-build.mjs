@@ -221,8 +221,30 @@ if (existsSync(indexPath)) {
       ),
     'Contact CTA link must be prerendered in #contacto',
   );
+  check(
+    !/aria-haspopup=/i.test(html),
+    'Prerendered dialog triggers must not carry aria-haspopup (it is added after hydration)',
+  );
+  check(
+    !/data-contact-cta|id="(?:header|hero|contact)-cta"|id="service-cta-|id="composer-|composerTitle|contact-composer|kva-composer-panel|mat-mdc-dialog|cdk-overlay-container/i.test(
+      html,
+    ),
+    'Prerendered HTML must not contain Contact composer markup or contact-CTA hooks',
+  );
+  check(
+    !/<a\b(?=[^>]*\sclass="(?:[^"]*\s)?service-cta(?:\s[^"]*)?")(?=[^>]*\sdata-service-id\s*=)[^>]*>/i.test(
+      html,
+    ),
+    'Prerendered Service CTA anchors must not carry data-service-id (it is added after hydration)',
+  );
   check(/<section[^>]+id="aviso"/i.test(html), 'Privacy notice section #aviso must be prerendered');
   check(/<a[^>]+href="#aviso"/i.test(html), 'Footer must link to #aviso');
+  check(
+    !/data-privacy-cta|footer-privacy-link|composer-privacy-link|id="privacy-(?:title|body)"|privacy-dialog|kva-privacy-panel/i.test(
+      html,
+    ),
+    'Prerendered HTML must not contain Privacy dialog markup or privacy-CTA hooks',
+  );
   check(
     /<a[^>]+href="mailto:proyectos1@kvainstalaciones\.mx\?subject=%5Bkvainstalaciones\.mx%5D%20Contacto"/i.test(
       html,

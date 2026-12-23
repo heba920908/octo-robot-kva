@@ -49,3 +49,31 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-collapsible-sub-service-lists-on-mobile.md`
   summary: Raise or remove the 5 s timeout of "matches every real original, candidate, budget and editorial alt without fabrication" in `images.content.spec.ts`.
   evidence: Intermittent timeout under the full parallel suite (1 of 3 runs on merged epic-2); passes alone and on the Epic 1 baseline. Pre-existing test; the suite grew by about 80 tests.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Make the composer's form semantics (`<form novalidate>`, `aria-required`) and a first-tabbable `autoFocus` fallback part of Story 3.3.
+  evidence: The shell has no validation yet; the email id is guaranteed by `COMPOSER_EMAIL_ID` today.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Late-added `document.body` children (after the modal inert snapshot) stay reachable, and a late Menu-close `popstate` could close a just-opened composer.
+  evidence: Unverified (maybe-false, medium if true); settle with a browser test that adds a body child while open and delays the menu `history.back()` traversal.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-open-the-contact-composer-from-any-contact-cta.md`
+  summary: Focus has no fallback when the invoker is hidden at close (e.g. `menu-toggle` after a resize past the breakpoint).
+  evidence: `effects.focus` returns false and focus drops to the document; needs a resize-while-open browser check.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-privacy-notice-dialog.md`
+  summary: If the composer dialog is destroyed from outside while the Privacy notice is stacked, `ContactCta` stays open and the composer history entry is orphaned.
+  evidence: The lower-frame branch in `LayerController.openDialog` `afterClosed` skips `backHandlers`; only reachable on component teardown today, so no user path was found.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-privacy-notice-dialog.md`
+  summary: A user Back that arrives while `pendingBack` is waiting is treated as that back's completion.
+  evidence: Pre-existing queue behavior in `LayerController.onPopState`; would need a rapid close-then-Back trace in a browser to settle.
+
+## Deferred from: code review of spec-3-2-privacy-notice-dialog (2026-12-21)
+
+- Spec-kit Epic 3 docs (`specs/004-epic-3-contact-lead-capture/spec.md` and `plan.md`) still list "consent link, Privacy dialog" under Out of scope, omit `--kva-component-privacy-notice-*` / `privacy-notice.schema.json`, cite Story 3.1's `454.17 kB` bundle size, and summarize only US12 — deferred: edits spec-kit documentation; refresh alongside Story 3.3's spec-kit update.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-service-cta-pre-fills-the-contact-composer.md`
+  summary: Make the image-generator oversized Hero timeout reliable under default full-suite concurrency.
+  evidence: The 30 s timeout in `scripts/build-images.spec.ts` failed twice during default full runs; it passed independently and all 995 passed with two workers. The separate 5 s image-content timeout is already recorded above.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-service-cta-pre-fills-the-contact-composer.md`
+  summary: Make the AGENTS browser example assert expected DOM and hydration results rather than only logging failures.
+  evidence: The pre-existing unstaged example at `AGENTS.md` reports console/network failures but exits successfully even when title, lang, h1, SSG, state or hydration expectations fail. Agent-context edits are deferred; the current unstaged instructions were preserved.

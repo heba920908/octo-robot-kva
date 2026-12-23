@@ -19,9 +19,15 @@
       </h1>
       <p class="hero-lead kva-type-lead">{{ hero.lead }}</p>
       <div class="hero-actions">
-        <a class="hero-cta hero-cta--primary" href="#contacto" data-section-target="contacto">{{
-          hero.primaryCta
-        }}</a>
+        <a
+          class="hero-cta hero-cta--primary"
+          href="#contacto"
+          data-section-target="contacto"
+          [attr.id]="enhanced() ? 'hero-cta' : null"
+          [attr.data-contact-cta]="enhanced() ? 'hero' : null"
+          [attr.aria-haspopup]="enhanced() ? 'dialog' : null"
+          >{{ hero.primaryCta }}</a
+        >
         @if (showServices) {
           <a class="hero-cta hero-cta--ghost" href="#servicios" data-section-target="servicios">{{
             hero.secondaryCta
