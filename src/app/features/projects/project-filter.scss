@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+.project-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kva-spacing-2);
+}
+
+button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kva-spacing-1);
+  min-width: 0;
+  min-height: var(--kva-component-filter-chip-min-height);
+  padding: var(--kva-spacing-2) var(--kva-component-filter-chip-padding);
+  border: 0;
+  color: var(--kva-component-filter-chip-text-color);
+  background-color: var(--kva-component-filter-chip-background-color);
+  font-family: var(--kva-component-filter-chip-font-family), 'Outfit Fallback', sans-serif;
+  font-size: var(--kva-component-filter-chip-font-size);
+  font-weight: var(--kva-component-filter-chip-font-weight);
+  line-height: var(--kva-component-filter-chip-line-height);
+  letter-spacing: var(--kva-component-filter-chip-letter-spacing);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: var(--kva-component-filter-chip-hover-background-color);
+}
+
+button[aria-pressed='true'] {
+  color: var(--kva-component-filter-chip-active-text-color);
+  background-color: var(--kva-component-filter-chip-active-background-color);
+}
+
+button:focus-visible {
+  outline: var(--kva-component-focus-ring-on-light-width) solid
+    var(--kva-component-focus-ring-on-light-stroke-color);
+  outline-offset: var(--kva-spacing-rule-medium);
+}
+
+.filter-check {
+  flex: 0 0 var(--kva-spacing-4);
+  width: var(--kva-spacing-4);
+  height: var(--kva-spacing-4);
+}
+
+mat-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-size: var(--kva-spacing-4);
+}
+
+mat-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.filter-count {
+  margin: var(--kva-spacing-3) 0 0;
+  color: var(--kva-component-filter-count-text-color);
+  font-family: var(--kva-component-filter-count-font-family), 'Outfit Fallback', sans-serif;
+  font-size: var(--kva-component-filter-count-font-size);
+  font-weight: var(--kva-component-filter-count-font-weight);
+  line-height: var(--kva-component-filter-count-line-height);
+}

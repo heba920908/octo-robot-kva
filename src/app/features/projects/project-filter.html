@@ -1,0 +1,55 @@
+@if (visible()) {
+  <div class="project-filter" role="group" [attr.aria-label]="label">
+    <button
+      type="button"
+      [id]="allChipId"
+      [attr.aria-pressed]="active() === null"
+      (click)="select(null)"
+    >
+      <span class="filter-check" aria-hidden="true">
+        @if (active() === null) {
+          <mat-icon aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="square"
+              stroke-linejoin="round"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </mat-icon>
+        }
+      </span>
+      {{ allLabel }}
+    </button>
+    @for (service of populated(); track service.id) {
+      <button
+        type="button"
+        [id]="chipId(service.id)"
+        [attr.aria-pressed]="active() === service.id"
+        (click)="select(service.id)"
+      >
+        <span class="filter-check" aria-hidden="true">
+          @if (active() === service.id) {
+            <mat-icon aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="square"
+                stroke-linejoin="round"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </mat-icon>
+          }
+        </span>
+        {{ service.name }}
+      </button>
+    }
+  </div>
+  <p class="filter-count" role="status" aria-live="polite" aria-atomic="true">{{ status() }}</p>
+}
