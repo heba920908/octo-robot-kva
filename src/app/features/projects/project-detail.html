@@ -1,0 +1,54 @@
+<div class="detail">
+  <div class="detail-bar">
+    <button type="button" class="detail-close" (click)="close()">
+      <span>{{ closeLabel }}</span>
+      <mat-icon svgIcon="close" aria-hidden="true" />
+    </button>
+  </div>
+  @if (detail(); as item) {
+    <header class="detail-title-block">
+      @if (service()) {
+        <p class="detail-service kva-type-overline">{{ service() }}</p>
+      }
+      <div class="detail-heading">
+        <h2 [id]="titleId" class="kva-type-h2" tabindex="-1">{{ item.title }}</h2>
+        @if (placeholder()) {
+          <span class="detail-badge kva-type-small">{{ placeholderLabel }}</span>
+        }
+      </div>
+      @if (item.summary) {
+        <p class="kva-type-body">{{ item.summary }}</p>
+      }
+    </header>
+    <div class="detail-content">
+      @if (photos().length) {
+        <app-project-carousel [photos]="photos()" [title]="item.title" />
+      }
+      <div class="detail-information">
+        @if (scope()) {
+          <section class="detail-field">
+            <h3 class="kva-type-h3">{{ scopeLabel }}</h3>
+            <p class="kva-type-body">{{ scope() }}</p>
+          </section>
+        }
+        @if (outcome()) {
+          <section class="detail-field">
+            <h3 class="kva-type-h3">{{ outcomeLabel }}</h3>
+            <p class="kva-type-body">{{ outcome() }}</p>
+          </section>
+        }
+        @if (proof().length) {
+          <dl class="detail-proof kva-type-body">
+            @for (field of proof(); track field.label) {
+              <div>
+                <dt>{{ field.label }}</dt>
+                <dd>{{ field.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        <button type="button" class="detail-quote" (click)="quote()">{{ quoteLabel }}</button>
+      </div>
+    </div>
+  }
+</div>

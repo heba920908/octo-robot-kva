@@ -60,12 +60,12 @@ development_status:
   3-5-whatsapp-cta-slot: backlog
   epic-3-retrospective: optional
 
-  epic-4: backlog
-  4-1-project-grid-with-the-nine-brochure-projects: backlog
-  4-2-filter-projects-by-service: backlog
-  4-3-project-detail-view: backlog
-  4-4-project-photo-carousel: backlog
-  4-5-quote-a-similar-project: backlog
+  epic-4: done
+  4-1-project-grid-with-the-nine-brochure-projects: done
+  4-2-filter-projects-by-service: done
+  4-3-project-detail-view: done
+  4-4-project-photo-carousel: done
+  4-5-quote-a-similar-project: done
   epic-4-retrospective: optional
 
   epic-5: backlog

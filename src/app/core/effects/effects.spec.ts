@@ -182,6 +182,30 @@ describe('EffectRunner layer executor (1.9-AC-03, AC-04, 3.4-AC-01)', () => {
     expect(close).toHaveBeenCalledExactlyOnceWith('mobile-menu');
     vi.restoreAllMocks();
   });
+
+  it('forwards replacement and its input to the controller and preserves refusal (4.5-AC-01)', () => {
+    const runner = TestBed.inject(EffectRunner);
+    const layers = TestBed.inject(LayerController);
+    const replace = vi.spyOn(layers, 'replace').mockReturnValue(true);
+    expect(runner.layer({ kind: 'layer', action: 'replace', overlay: 'contact-composer' })).toBe(
+      true,
+    );
+    expect(replace).toHaveBeenCalledExactlyOnceWith('contact-composer');
+
+    replace.mockClear().mockReturnValue(false);
+    expect(
+      runner.layer({
+        kind: 'layer',
+        action: 'replace',
+        overlay: 'contact-composer',
+        input: { serviceId: 'instalaciones' },
+      }),
+    ).toBe(false);
+    expect(replace).toHaveBeenCalledExactlyOnceWith('contact-composer', {
+      serviceId: 'instalaciones',
+    });
+    vi.restoreAllMocks();
+  });
 });
 
 describe('EffectRunner (1.6-AC-03, AC-04, AC-05)', () => {

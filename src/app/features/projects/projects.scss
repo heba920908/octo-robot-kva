@@ -1,0 +1,190 @@
+:host {
+  display: block;
+}
+
+.projects {
+  color: var(--kva-component-project-card-text-color);
+  background-color: var(--kva-color-paper-2);
+}
+
+.projects-band {
+  position: relative;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  min-height: var(--kva-component-title-band-min-height);
+  color: var(--kva-component-title-band-text-color);
+  background-color: var(--kva-color-ink);
+}
+
+.projects-band-image,
+.projects-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.projects-band-image ::ng-deep :is(picture, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.projects-overlay {
+  background-color: var(--kva-color-overlay);
+}
+
+.projects-band-wrap,
+.projects-wrap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--kva-spacing-content-max) + 2 * var(--kva-shell-margin));
+  margin-inline: auto;
+  padding-inline: var(--kva-shell-margin);
+}
+
+.projects-band-wrap {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: var(--kva-component-title-band-min-height);
+  padding-block: var(--kva-spacing-8);
+}
+
+.projects-logo {
+  position: absolute;
+  top: var(--kva-spacing-6);
+  right: var(--kva-shell-margin);
+  width: auto;
+  height: var(--kva-spacing-logo-header-lg);
+}
+
+.projects-wrap {
+  padding-block: var(--kva-shell-section-y);
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kva-spacing-gutter);
+}
+
+.project-card {
+  position: relative;
+  min-width: 0;
+  background-color: var(--kva-component-project-card-background-color);
+}
+
+.project-image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: var(--kva-color-paper-2);
+}
+
+.project-image ::ng-deep :is(picture, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-image img,
+.project-image ::ng-deep img {
+  transition: transform var(--kva-motion-duration-base) var(--kva-motion-easing-standard);
+}
+
+.project-badge {
+  position: absolute;
+  top: var(--kva-spacing-3);
+  left: var(--kva-spacing-3);
+  padding: var(--kva-spacing-1) var(--kva-spacing-2);
+  color: var(--kva-component-badge-placeholder-text-color);
+  background-color: var(--kva-component-badge-placeholder-background-color);
+  font-size: var(--kva-component-badge-placeholder-font-size);
+  font-weight: var(--kva-component-badge-placeholder-font-weight);
+  line-height: var(--kva-component-badge-placeholder-line-height);
+}
+
+.project-body {
+  display: grid;
+  gap: var(--kva-spacing-2);
+  padding: var(--kva-spacing-5);
+}
+
+.project-service,
+.project-title,
+.project-summary {
+  margin: 0;
+}
+
+.project-service {
+  color: var(--kva-component-project-card-overline-text-color);
+}
+
+.project-title-button {
+  padding: 0;
+  border: 0;
+  color: currentColor;
+  background-color: var(--kva-color-clear);
+  font-family: var(--kva-typography-h2-font-family);
+  font-size: var(--kva-typography-h2-font-size);
+  font-weight: var(--kva-typography-h2-font-weight);
+  line-height: var(--kva-typography-h2-line-height);
+  text-align: start;
+  cursor: pointer;
+}
+
+.project-title-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.project-card:has(.project-title-button:hover) .project-image ::ng-deep img,
+.project-card:has(.project-title-button:focus-visible) .project-image ::ng-deep img {
+  transform: scale(var(--kva-motion-hover-scale));
+}
+
+.project-title-button:hover,
+.project-title-button:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: var(--kva-spacing-rule-medium);
+  text-underline-offset: var(--kva-spacing-1);
+}
+
+.project-card:has(.project-title-button:focus-visible) {
+  outline: var(--kva-component-focus-ring-on-light-width) solid
+    var(--kva-component-focus-ring-on-light-stroke-color);
+  outline-offset: var(--kva-spacing-rule-medium);
+}
+
+.project-title-button:focus-visible {
+  outline: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: var(--kva-spacing-rule-hairline);
+  height: var(--kva-spacing-rule-hairline);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 768p\78) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024p\78) {
+  .projects-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-image ::ng-deep img {
+    transition: none;
+  }
+}

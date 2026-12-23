@@ -8,9 +8,16 @@ export interface ContactComposerInput {
   readonly serviceId?: string;
 }
 
+/** Typed input passed to the Project detail overlay. */
+export interface ProjectDetailInput {
+  readonly projectId: string;
+  readonly serviceId?: never;
+}
+
 /** Map of modal overlay ids to their typed open inputs (AD-1). */
 export interface OverlayInputs {
   readonly 'contact-composer': ContactComposerInput;
+  readonly 'project-detail': ProjectDetailInput;
 }
 
 /** Union of all typed overlay inputs accepted by `LayerController.open`. */
@@ -32,6 +39,9 @@ export const COMPOSER_INTRO_ID = 'composer-intro';
 export const PRIVACY_TITLE_ID = 'privacy-title';
 export const PRIVACY_BODY_ID = 'privacy-body';
 
+/** Id of the Project heading that labels and receives initial focus for its dialog. */
+export const PROJECT_DETAIL_TITLE_ID = 'project-detail-title';
+
 /** Static dialog presentation per modal; `core/layers` alone turns this into dialog config. */
 export interface ModalLayerDefinition {
   readonly panelClass: string;
@@ -43,6 +53,8 @@ export interface ModalLayerDefinition {
   readonly position?: { readonly top?: string; readonly right?: string };
   /** Fixed dialog height; omitted lets the panel size itself. */
   readonly height?: string;
+  readonly width?: string;
+  readonly maxHeight?: string;
 }
 
 export const MODAL_LAYERS: Readonly<Partial<Record<ModalLayerId, ModalLayerDefinition>>> =
@@ -62,6 +74,15 @@ export const MODAL_LAYERS: Readonly<Partial<Record<ModalLayerId, ModalLayerDefin
       autoFocus: `#${PRIVACY_BODY_ID}`,
       labelledBy: PRIVACY_TITLE_ID,
       describedBy: null,
+    },
+    'project-detail': {
+      panelClass: 'kva-project-detail-panel',
+      backdropClass: 'kva-scrim',
+      autoFocus: `#${PROJECT_DETAIL_TITLE_ID}`,
+      labelledBy: PROJECT_DETAIL_TITLE_ID,
+      describedBy: null,
+      width: '1080px',
+      maxHeight: '90vh',
     },
   });
 

@@ -103,6 +103,16 @@ export class ContactCta implements OnDestroy {
     });
   }
 
+  /** Replaces the current Project detail with a composer pre-filled for its Service. */
+  requestProjectPrefill(projectId: string, serviceId: string): boolean {
+    return this.dispatchServicePrefill({
+      type: 'open-from-project',
+      projectId,
+      serviceId,
+      knownServiceIds: this.knownServiceIds(),
+    });
+  }
+
   /** Applies a non-null `contact-cta` result once; false for `null` or a refused layer effect. */
   dispatch(event: ContactCtaEvent): boolean {
     if (event.type === 'open' && this.serviceState().kind === 'open') return false;
@@ -121,7 +131,13 @@ export class ContactCta implements OnDestroy {
 
   /** Applies a non-null `service-cta-prefill` result once; false for `null` or a refused layer effect. */
   dispatchServicePrefill(event: ServiceCtaPrefillEvent): boolean {
-    if (event.type === 'open-from-service' && this.state().kind === 'open') return false;
+    if (
+      (event.type === 'open-from-service' || event.type === 'open-from-project') &&
+      this.state().kind === 'open'
+    )
+      return false;
+    if (event.type === 'open-from-project' && this.layers.active() !== 'project-detail')
+      return false;
     const previous = this.serviceState();
     const result = serviceCtaPrefill.transition(previous, event);
     if (!result) return false;

@@ -1,10 +1,15 @@
 import { TestBed } from '@angular/core/testing';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { serviceCtaPrefill } from '../../behaviors/service-cta-prefill.behavior';
+import { ContactComposer } from '../../features/contact/contact-composer';
+import { PrivacyDialog } from '../../features/privacy/privacy-dialog';
 import { ContentFacade } from '../content/content-facade';
 import { EffectRunner } from '../effects/effects';
 import { LayerController } from '../layers/layers';
+import { OVERLAY_COMPONENTS } from '../layers/overlay-components';
 import { MobileMenu } from '../navigation/mobile-menu';
 import { ContactCta } from './contact-cta';
+import { ContactDraft } from './contact-draft';
 
 function click(init: MouseEventInit = {}): MouseEvent {
   return new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
@@ -27,13 +32,14 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
       useFactory: () =>
         Object.assign(new ContentFacade(), { visibleSections: ['hero', 'contacto'] }),
     });
+
     adapter = TestBed.inject(ContactCta);
     layers = TestBed.inject(LayerController);
     menu = TestBed.inject(MobileMenu);
     const runner = TestBed.inject(EffectRunner);
     vi.spyOn(runner, 'layer').mockImplementation((effect) => {
       const input =
-        effect.action === 'open' && effect.input?.serviceId ? `:${effect.input.serviceId}` : '';
+        effect.action !== 'close' && effect.input?.serviceId ? `:${effect.input.serviceId}` : '';
       calls.push(`layer:${effect.action}:${effect.overlay}${input}`);
       return layerResult;
     });
@@ -397,5 +403,170 @@ describe('ContactCta adapter (3.1-AC-02, AC-03)', () => {
       expect(adapter.close()).toBe(true);
       expect(calls).toEqual(['layer:close:contact-composer', 'focus:service-cta-instalaciones']);
     });
+
+    describe('Project quote coordination (4.5-AC-01)', () => {
+      const dismiss = (reason: 'escape' | 'scrim', selectOpen = false) => {
+        (
+          layers as unknown as { dismissHandlers: Set<(...args: unknown[]) => void> }
+        ).dismissHandlers.forEach((handler) => handler('contact-composer', reason, selectOpen));
+      };
+      const back = () => {
+        (
+          layers as unknown as { backHandlers: Set<(overlay: string) => void> }
+        ).backHandlers.forEach((handler) => handler('contact-composer'));
+      };
+
+      it('replaces detail once, supplies the typed Service and focuses the originating Project on every close path', () => {
+        const transition = vi.spyOn(serviceCtaPrefill, 'transition');
+        const active = vi.spyOn(layers, 'active').mockReturnValue('project-detail');
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(true);
+        expect(transition).toHaveBeenCalledTimes(1);
+        expect(calls).toEqual(['layer:replace:contact-composer:instalaciones']);
+
+        active.mockReturnValue('contact-composer');
+        calls.length = 0;
+        expect(adapter.close()).toBe(true);
+        expect(adapter.close()).toBe(false);
+        expect(calls).toEqual(['layer:close:contact-composer', 'focus:project-card-red-ambiental']);
+
+        for (const reason of ['escape', 'scrim'] as const) {
+          active.mockReturnValue('project-detail');
+          expect(adapter.requestProjectPrefill('larousse', 'servicios-de-datos')).toBe(true);
+          active.mockReturnValue('contact-composer');
+          calls.length = 0;
+          if (reason === 'escape') {
+            dismiss(reason, true);
+            expect(calls).toEqual([]);
+          }
+          dismiss(reason);
+          expect(calls).toEqual(['layer:close:contact-composer', 'focus:project-card-larousse']);
+        }
+
+        active.mockReturnValue('project-detail');
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(true);
+        calls.length = 0;
+        back();
+        expect(calls).toEqual(['focus:project-card-red-ambiental']);
+      });
+
+      it('refuses when detail is absent, IDs are invalid or another model owns the composer', () => {
+        const transition = vi.spyOn(serviceCtaPrefill, 'transition');
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(false);
+        expect(transition).not.toHaveBeenCalled();
+
+        vi.spyOn(layers, 'active').mockReturnValue('project-detail');
+        expect(adapter.requestProjectPrefill('', 'instalaciones')).toBe(false);
+        expect(adapter.requestProjectPrefill('red-ambiental', 'unknown')).toBe(false);
+        expect(calls).toEqual([]);
+
+        expect(adapter.request('hero')).toBe(true);
+        calls.length = 0;
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(false);
+        expect(calls).toEqual([]);
+      });
+
+      it('rolls back a refused replacement or close without stale focus or model state', () => {
+        vi.spyOn(layers, 'active').mockReturnValue('project-detail');
+        layerResult = false;
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(false);
+        expect(calls).toEqual(['layer:replace:contact-composer:instalaciones']);
+
+        layerResult = true;
+        calls.length = 0;
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(true);
+        expect(calls).toEqual(['layer:replace:contact-composer:instalaciones']);
+
+        layerResult = false;
+        calls.length = 0;
+        expect(adapter.close()).toBe(false);
+        expect(calls).toEqual(['layer:close:contact-composer']);
+        layerResult = true;
+        calls.length = 0;
+        expect(adapter.close()).toBe(true);
+        expect(calls).toEqual(['layer:close:contact-composer', 'focus:project-card-red-ambiental']);
+      });
+
+      it('keeps ordinary Service focus after closing a Project composer and reopening from a Service', () => {
+        vi.spyOn(layers, 'active').mockReturnValue('project-detail');
+        expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(true);
+        adapter.close();
+        calls.length = 0;
+        expect(adapter.requestServicePrefill('servicios-de-datos')).toBe(true);
+        expect(adapter.close()).toBe(true);
+        expect(calls).toEqual([
+          'layer:open:contact-composer:servicios-de-datos',
+          'layer:close:contact-composer',
+          'focus:service-cta-servicios-de-datos',
+        ]);
+      });
+    });
+  });
+});
+
+describe('Project quote real composer and draft (4.5-AC-01)', () => {
+  it('pre-fills the real composer, preserves the draft through Privacy, focuses email and returns to the Project', async () => {
+    await TestBed.configureTestingModule({
+      imports: [MatIconTestingModule, ContactComposer, PrivacyDialog],
+      providers: [
+        {
+          provide: OVERLAY_COMPONENTS,
+          useValue: { 'contact-composer': ContactComposer, 'privacy-notice': PrivacyDialog },
+        },
+      ],
+    }).compileComponents();
+    const layers = TestBed.inject(LayerController);
+    const adapter = TestBed.inject(ContactCta);
+    const draft = TestBed.inject(ContactDraft);
+    const win = window;
+    const invoker = document.createElement('button');
+    invoker.id = 'project-card-red-ambiental';
+    document.body.append(invoker);
+    invoker.focus();
+    draft.setEmail('ana@empresa.mx');
+    draft.setConsent(true);
+    draft.setServiceId('servicios-de-datos');
+    win.history.replaceState(null, '', '/');
+    const back = vi.spyOn(win.history, 'back').mockImplementation(() => undefined);
+    try {
+      // The 4.3 dialog is independently owned; the layers suite tests its real dialog stand-in.
+      expect(layers.open('mobile-menu')).toBe(true);
+      const frame = (layers as unknown as { frames: Array<{ overlay: string }> }).frames[0];
+      frame.overlay = 'project-detail';
+      (layers as unknown as { activeState: { set(value: string): void } }).activeState.set(
+        'project-detail',
+      );
+      win.history.replaceState({ kvaLayer: 'project-detail' }, '');
+
+      expect(adapter.requestProjectPrefill('red-ambiental', 'instalaciones')).toBe(true);
+      TestBed.tick();
+      expect(layers.active()).toBe('contact-composer');
+      expect(document.querySelector('app-contact-composer')).not.toBeNull();
+      expect(document.querySelector('#composer-email')).not.toBeNull();
+      expect(document.activeElement?.id).toBe('composer-email');
+      expect(draft.serviceId()).toBe('instalaciones');
+      expect(draft.email()).toBe('ana@empresa.mx');
+      expect(draft.consent()).toBe(true);
+      expect((document.querySelector('#composer-service') as HTMLSelectElement).value).toBe(
+        'instalaciones',
+      );
+
+      expect(layers.open('privacy-notice')).toBe(true);
+      TestBed.tick();
+      expect(adapter.close()).toBe(false);
+      expect(draft.serviceId()).toBe('instalaciones');
+      expect(layers.close('privacy-notice')).toBe(true);
+      win.history.replaceState({ kvaLayer: 'contact-composer' }, '');
+      win.dispatchEvent(new PopStateEvent('popstate'));
+      expect(adapter.close()).toBe(true);
+      expect(document.activeElement).toBe(invoker);
+      expect(draft.email()).toBe('ana@empresa.mx');
+      expect(draft.consent()).toBe(true);
+      expect(back).toHaveBeenCalledTimes(2);
+    } finally {
+      back.mockRestore();
+      layers.ngOnDestroy();
+      invoker.remove();
+      win.history.replaceState(null, '', '/');
+    }
   });
 });
