@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { BehaviorModel } from './behavior-model';
 import {
+  projectCtaInvokerId,
   serviceCtaInvokerId,
   serviceCtaPrefill,
   type ServiceCtaPrefillEvent,
@@ -9,6 +10,8 @@ import {
 
 const closed: ServiceCtaPrefillState = { kind: 'closed' };
 const openFrom = (serviceId: string): ServiceCtaPrefillState => ({ kind: 'open', serviceId });
+const projectOpen = (projectId = 'red-ambiental', serviceId = 'instalaciones') =>
+  ({ kind: 'open', serviceId, projectId }) as const;
 
 const knownServiceIds = [
   'desarrollo-e-ingenieria-de-proyecto',
@@ -23,6 +26,12 @@ const openLayer = (serviceId: string) => ({
   overlay: 'contact-composer',
   input: { serviceId },
 });
+const replaceLayer = (serviceId: string) => ({
+  kind: 'layer',
+  action: 'replace',
+  overlay: 'contact-composer',
+  input: { serviceId },
+});
 const closeLayer = { kind: 'layer', action: 'close', overlay: 'contact-composer' };
 const focus = (target: string) => ({ kind: 'focus', target });
 
@@ -33,12 +42,89 @@ describe('service-cta-prefill behavior model (3.4-AC-01)', () => {
     expect(model.actor.length).toBeGreaterThan(0);
     expect(model.trigger.length).toBeGreaterThan(0);
     expect(model.preconditions.length).toBeGreaterThan(0);
-    expect(model.acceptance).toEqual(['3.4-AC-01']);
+    expect(model.acceptance).toEqual(['3.4-AC-01', '4.5-AC-01']);
   });
 
   it('derives the Service CTA invoker id from the immutable Service slug', () => {
     expect(serviceCtaInvokerId('instalaciones')).toBe('service-cta-instalaciones');
     expect(serviceCtaInvokerId('servicios-de-datos')).toBe('service-cta-servicios-de-datos');
+  });
+
+  it('derives a stable Project card button invoker id', () => {
+    expect(projectCtaInvokerId('red-ambiental')).toBe('project-card-red-ambiental');
+    expect(projectCtaInvokerId('larousse')).toBe('project-card-larousse');
+  });
+
+  it('replaces detail with composer and retains only the originating Project for focus (4.5-AC-01)', () => {
+    const event = Object.freeze({
+      type: 'open-from-project',
+      projectId: 'red-ambiental',
+      serviceId: 'instalaciones',
+      knownServiceIds: Object.freeze([...knownServiceIds]),
+    } as const);
+    const expected = { state: projectOpen(), effects: [replaceLayer('instalaciones')] };
+    expect(serviceCtaPrefill.transition(closed, event)).toEqual(expected);
+    expect(serviceCtaPrefill.transition(closed, event)).toEqual(expected);
+    expect(event.projectId).toBe('red-ambiental');
+  });
+
+  it.each([
+    { type: 'close-button' },
+    { type: 'escape', selectOpen: false },
+    { type: 'scrim' },
+  ] as const)('closes and focuses the Project button for %j (4.5-AC-01)', (event) => {
+    expect(serviceCtaPrefill.transition(projectOpen('larousse'), event)).toEqual({
+      state: closed,
+      effects: [closeLayer, focus('project-card-larousse')],
+    });
+  });
+
+  it('Back focuses the Project without closing again, while Esc with a native select is inert (4.5-AC-01)', () => {
+    expect(serviceCtaPrefill.transition(projectOpen(), { type: 'back' })).toEqual({
+      state: closed,
+      effects: [focus('project-card-red-ambiental')],
+    });
+    expect(
+      serviceCtaPrefill.transition(projectOpen(), { type: 'escape', selectOpen: true }),
+    ).toBeNull();
+  });
+
+  it.each([
+    { projectId: '' },
+    { projectId: 'Red Ambiental' },
+    { projectId: 'bad!' },
+    { serviceId: 'unknown' },
+    { serviceId: '' },
+    { knownServiceIds: [] },
+    { knownServiceIds: ['instalaciones', 'Invalid'] },
+  ])('rejects invalid Project input %j without effects (4.5-AC-01)', (invalid) => {
+    const event = {
+      type: 'open-from-project',
+      projectId: 'red-ambiental',
+      serviceId: 'instalaciones',
+      knownServiceIds,
+      ...invalid,
+    } as const;
+    expect(serviceCtaPrefill.transition(closed, event)).toBeNull();
+  });
+
+  it('rejects a second Project entry and malformed Project state without effects', () => {
+    const event = {
+      type: 'open-from-project',
+      projectId: 'red-ambiental',
+      serviceId: 'instalaciones',
+      knownServiceIds,
+    } as const;
+    expect(serviceCtaPrefill.transition(projectOpen(), event)).toBeNull();
+    expect(serviceCtaPrefill.transition(openFrom('instalaciones'), event)).toBeNull();
+    expect(
+      serviceCtaPrefill.transition(projectOpen(), {
+        type: 'open-from-service',
+        serviceId: 'instalaciones',
+        knownServiceIds,
+      }),
+    ).toBeNull();
+    expect(serviceCtaPrefill.transition(projectOpen('bad!'), { type: 'close-button' })).toBeNull();
   });
 
   it.each(knownServiceIds)('opens the composer pre-filled with %s', (serviceId) => {
@@ -253,6 +339,40 @@ describe('service-cta-prefill behavior model (3.4-AC-01)', () => {
         event,
         to: outcome ? outcome.state : null,
         effects: outcome ? outcome.effects : [],
+        result: outcome ? 'supported' : 'unsupported',
+      });
+    });
+    writeFileSync(`${directory}/service-cta-prefill.jsonl`, `${lines.join('\n')}\n`);
+  });
+
+  it('records the Project entry and dismissals as a behavior-flow log (4.5-AC-01)', () => {
+    const directory = '.agents/workspace/bmad/2026-12-23/4-5';
+    mkdirSync(directory, { recursive: true });
+    const cases: Array<{ from: ServiceCtaPrefillState; event: ServiceCtaPrefillEvent }> = [
+      {
+        from: closed,
+        event: {
+          type: 'open-from-project',
+          projectId: 'red-ambiental',
+          serviceId: 'instalaciones',
+          knownServiceIds,
+        },
+      },
+      { from: projectOpen(), event: { type: 'close-button' } },
+      { from: projectOpen(), event: { type: 'escape', selectOpen: false } },
+      { from: projectOpen(), event: { type: 'escape', selectOpen: true } },
+      { from: projectOpen(), event: { type: 'scrim' } },
+      { from: projectOpen(), event: { type: 'back' } },
+    ];
+    const lines = cases.map(({ from, event }) => {
+      const outcome = serviceCtaPrefill.transition(from, event);
+      return JSON.stringify({
+        ts: new Date().toISOString(),
+        behaviorId: serviceCtaPrefill.id,
+        from,
+        event,
+        to: outcome?.state ?? null,
+        effects: outcome?.effects ?? [],
         result: outcome ? 'supported' : 'unsupported',
       });
     });

@@ -14,11 +14,11 @@ export interface FocusEffect {
   readonly preventScroll?: boolean;
 }
 
-/** Open or close an overlay through the layer controller. */
+/** Open, replace or close an overlay through the layer controller. */
 export type LayerEffect =
   | {
       readonly kind: 'layer';
-      readonly action: 'open';
+      readonly action: 'open' | 'replace';
       readonly overlay: OverlayId;
       readonly input?: OverlayInput;
     }
@@ -125,8 +125,13 @@ export class EffectRunner implements OnDestroy {
     return effect.replace && this.layers.replaceFragment(effect.fragment);
   }
 
-  /** Open or close an overlay through the layer controller; false when it had no effect. */
+  /** Open, replace or close an overlay through the layer controller; false when it had no effect. */
   layer(effect: LayerEffect): boolean {
+    if (effect.action === 'replace') {
+      return effect.input !== undefined
+        ? this.layers.replace(effect.overlay, effect.input)
+        : this.layers.replace(effect.overlay);
+    }
     if (effect.action === 'open') {
       return effect.input !== undefined
         ? this.layers.open(effect.overlay, effect.input)

@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACK_FALLBACK_MS, LayerController } from './layers';
-import { OVERLAY_COMPONENTS, OVERLAY_INPUT } from './overlay-components';
+import { MODAL_LAYERS, OVERLAY_COMPONENTS, OVERLAY_INPUT } from './overlay-components';
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -446,10 +446,10 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     await vi.waitFor(() => expect(panel()).toBeNull());
   });
 
-  it('refuses a modal whose dialog definition is missing without locking the page', () => {
+  it('refuses an unregistered Project detail without locking the page', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: OVERLAY_COMPONENTS, useValue: { 'project-detail': FakeComposer } }],
+      providers: [{ provide: OVERLAY_COMPONENTS, useValue: { 'contact-composer': FakeComposer } }],
     });
     const other = TestBed.inject(LayerController);
 
@@ -457,6 +457,22 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     expect(other.active()).toBeNull();
     expect(app.hasAttribute('inert')).toBe(false);
     expect(doc.documentElement.hasAttribute('data-kva-layer')).toBe(false);
+  });
+
+  it('opens a registered Project detail when its 4.3 definition is present', () => {
+    if (!MODAL_LAYERS['project-detail']) return;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: OVERLAY_COMPONENTS, useValue: { 'project-detail': FakeComposer } }],
+    });
+    const other = TestBed.inject(LayerController);
+    const dialog = vi.spyOn(TestBed.inject(MatDialog), 'open');
+    expect(other.open('project-detail')).toBe(true);
+    expect(dialog).toHaveBeenCalledWith(
+      FakeComposer,
+      expect.objectContaining({ width: '1080px', maxHeight: '90vh' }),
+    );
+    other.ngOnDestroy();
   });
 
   it('closes the layer and notifies back handlers when the dialog is closed from outside', async () => {
@@ -674,6 +690,122 @@ describe('LayerController modals (3.1-AC-01, AD-5)', () => {
     );
 
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('LayerController Project-to-composer replacement (4.5-AC-01)', () => {
+  let controller: LayerController;
+  let win: Window;
+  let doc: Document;
+  let app: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: OVERLAY_COMPONENTS,
+          useValue: { 'contact-composer': FakeComposer, 'privacy-notice': FakePrivacy },
+        },
+      ],
+    });
+    doc = TestBed.inject(DOCUMENT);
+    win = doc.defaultView as Window;
+    win.history.replaceState(null, '', '/');
+    app = doc.createElement('div');
+    app.innerHTML = '<main></main><footer></footer>';
+    doc.body.append(app);
+    controller = TestBed.inject(LayerController);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    controller.ngOnDestroy();
+    app.remove();
+    win.history.replaceState(null, '', '/');
+  });
+
+  function currentDetail(): void {
+    // 4.3 owns the dialog definition; use a real existing dialog as its isolated stand-in.
+    expect(controller.open('contact-composer')).toBe(true);
+    const frame = (controller as unknown as { frames: Array<{ overlay: string }> }).frames[0];
+    frame.overlay = 'project-detail';
+    (controller as unknown as { activeState: { set(value: string): void } }).activeState.set(
+      'project-detail',
+    );
+    win.history.replaceState({ kvaLayer: 'project-detail', retained: true }, '');
+  }
+
+  it('replaces the detail entry once, releases and closes its dialog, opens composer and focuses email', async () => {
+    currentDetail();
+    TestBed.tick();
+    const oldDialog = doc.querySelector('[role="dialog"]') as HTMLElement;
+    const replace = vi.spyOn(win.history, 'replaceState');
+    const push = vi.spyOn(win.history, 'pushState');
+    const back = vi.spyOn(win.history, 'back');
+    const length = win.history.length;
+    const onBack = vi.fn();
+    controller.onBack(onBack);
+
+    expect(controller.replace('contact-composer', { serviceId: 'instalaciones' })).toBe(true);
+    TestBed.tick();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      { kvaLayer: 'contact-composer', retained: true },
+      '',
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+    expect(win.history.length).toBe(length);
+    expect(controller.active()).toBe('contact-composer');
+    expect(app.hasAttribute('inert')).toBe(true);
+    expect(onBack).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(doc.activeElement?.id).toBe('composer-email'));
+    await vi.waitFor(() => expect(oldDialog.isConnected).toBe(false));
+    expect(doc.querySelector('#composer-input')?.textContent).toBe('instalaciones');
+    expect(doc.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+
+    expect(controller.close('contact-composer')).toBe(true);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses replacement without detail, without its owned entry, or when a second layer is stacked', () => {
+    const replace = vi.spyOn(win.history, 'replaceState');
+    expect(controller.replace('contact-composer')).toBe(false);
+    expect(controller.replace('privacy-notice')).toBe(false);
+    controller.open('mobile-menu');
+    expect(controller.replace('contact-composer')).toBe(false);
+    vi.spyOn(win.history, 'back').mockImplementation(() => undefined);
+    controller.close('mobile-menu');
+    win.dispatchEvent(new PopStateEvent('popstate'));
+
+    currentDetail();
+    win.history.replaceState(null, '', '/');
+    replace.mockClear();
+    expect(controller.replace('contact-composer')).toBe(false);
+    expect(controller.active()).toBe('project-detail');
+    expect(replace).not.toHaveBeenCalled();
+
+    win.history.replaceState({ kvaLayer: 'project-detail' }, '');
+    expect(controller.replace('contact-composer')).toBe(true);
+    expect(controller.open('privacy-notice')).toBe(true);
+    expect(controller.close('contact-composer')).toBe(false);
+    expect(controller.replace('contact-composer')).toBe(false);
+    expect(controller.active()).toBe('privacy-notice');
+  });
+
+  it('browser Back releases the replacement and notifies composer handlers only', async () => {
+    currentDetail();
+    const handler = vi.fn();
+    controller.onBack(handler);
+    const back = vi.spyOn(win.history, 'back');
+    controller.replace('contact-composer');
+    win.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(handler).toHaveBeenCalledExactlyOnceWith('contact-composer');
+    expect(back).not.toHaveBeenCalled();
+    expect(app.hasAttribute('inert')).toBe(false);
+    expect(controller.active()).toBeNull();
+    await vi.waitFor(() => expect(doc.querySelector('[role="dialog"]')).toBeNull());
   });
 });
 

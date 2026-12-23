@@ -1,6 +1,14 @@
 import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, Injector, PLATFORM_ID, inject, signal, type OnDestroy } from '@angular/core';
+import {
+  Injectable,
+  Injector,
+  PLATFORM_ID,
+  afterNextRender,
+  inject,
+  signal,
+  type OnDestroy,
+} from '@angular/core';
 import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import {
   MODAL_LAYERS,
@@ -91,10 +99,67 @@ export class LayerController implements OnDestroy {
   open(overlay: LayerId, input?: OverlayInput): boolean {
     const view = this.window;
     if (!view || !this.canOpen(overlay)) return false;
+    const component = this.component(overlay);
+    if (isModalLayer(overlay) && !component) return false;
+    this.openFrame(overlay, input, component);
+    this.enqueue((done) => {
+      view.history.pushState({ [LAYER_STATE_KEY]: overlay }, '');
+      done();
+    });
+    return true;
+  }
+
+  /**
+   * Replace the current Project detail with the composer in its existing history entry.
+   * The old dialog is closed without traversal; Privacy may subsequently stack above the composer.
+   */
+  replace(overlay: LayerId, input?: OverlayInput): boolean {
+    const view = this.window;
+    const previous = this.frames.at(-1);
+    if (
+      !view ||
+      overlay !== 'contact-composer' ||
+      this.frames.length !== 1 ||
+      previous?.overlay !== 'project-detail' ||
+      !this.ownsCurrentEntry(previous.overlay)
+    )
+      return false;
+    const component = this.component(overlay);
+    if (!component) return false;
+    this.releaseFrame(previous);
+    this.closeDialog(previous);
+    const frame = this.openFrame(overlay, input, component);
+    this.focusComposer(frame);
+    afterNextRender(() => this.focusComposer(frame), { injector: this.injector });
+    this.enqueue((done) => {
+      const state: unknown = view.history.state;
+      const retained =
+        typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+      view.history.replaceState({ ...retained, [LAYER_STATE_KEY]: overlay }, '');
+      done();
+    });
+    return true;
+  }
+
+  private focusComposer(frame: Frame): void {
+    if (this.frames.at(-1) !== frame || !frame.dialogRef) return;
+    const emails = this.document.querySelectorAll<HTMLElement>('#composer-email');
+    // The old dialog can briefly coexist while its close animation finishes.
+    emails.item(emails.length - 1)?.focus({ preventScroll: true });
+  }
+
+  private component(overlay: LayerId) {
     const modal = isModalLayer(overlay);
-    const component =
-      modal && Object.hasOwn(this.components, overlay) ? this.components[overlay] : null;
-    if (modal && (!component || !MODAL_LAYERS[overlay])) return false;
+    return modal && MODAL_LAYERS[overlay] && Object.hasOwn(this.components, overlay)
+      ? (this.components[overlay] ?? null)
+      : null;
+  }
+
+  private openFrame(
+    overlay: LayerId,
+    input: OverlayInput | undefined,
+    component: NonNullable<(typeof this.components)[ModalLayerId]> | null,
+  ): Frame {
     const below = this.frames.at(-1);
     if (below) below.selectOpen = false;
     const frame: Frame = {
@@ -107,12 +172,8 @@ export class LayerController implements OnDestroy {
     this.frames.push(frame);
     this.activeState.set(overlay);
     this.lockPage(frame);
-    if (modal && component) this.openDialog(frame, overlay, component, input);
-    this.enqueue((done) => {
-      view.history.pushState({ [LAYER_STATE_KEY]: overlay }, '');
-      done();
-    });
-    return true;
+    if (isModalLayer(overlay) && component) this.openDialog(frame, overlay, component, input);
+    return frame;
   }
 
   /**
@@ -210,6 +271,10 @@ export class LayerController implements OnDestroy {
   ): void {
     const definition = MODAL_LAYERS[overlay];
     if (!definition) return;
+    const sizing = definition as typeof definition & {
+      readonly width?: string;
+      readonly maxHeight?: string;
+    };
     const injector =
       input !== undefined
         ? Injector.create({
@@ -232,6 +297,8 @@ export class LayerController implements OnDestroy {
       scrollStrategy: this.overlay.scrollStrategies.noop(),
       maxWidth: '100vw',
       height: definition.height,
+      ...(sizing.width !== undefined ? { width: sizing.width } : {}),
+      ...(sizing.maxHeight !== undefined ? { maxHeight: sizing.maxHeight } : {}),
       position: definition.position,
       enterAnimationDuration: 0,
       exitAnimationDuration: 0,
