@@ -38,7 +38,7 @@ context: []
 ## Code Map
 
 - `content/nosotros.md`: editorial source; `src/app/core/content/nosotros.content.ts`: typed contract and public export; `src/app/core/schemas/nosotros.schema.json`: draft 2020-12 content shape.
-- `src/app/features/nosotros/*`: standalone OnPush component, static template, styles and tests; the feature-local symlink exposes the canonical core export to isolated rendering without a raw-content facade bypass.
+- `src/app/features/nosotros/*`: standalone OnPush component, static template, styles and tests; the parent integration re-exports the canonical resolver and type through the facade and removes the temporary feature-local symlink.
 - `src/app/core/content/content-facade.ts` and `src/app/core/content/ui-strings.content.ts`: parent-owned integration; existing `aboutTitle`/`navAbout` and image metadata are read-only dependencies.
 - `src/app/shared/responsive-image/*`: responsive AVIF/WebP/JPEG, intrinsic size and lazy photo; `src/styles/_tokens.scss`: colors, spacing and typography.
 - `epic-5-context.md`: planning constraints (read from parent only).
@@ -60,9 +60,9 @@ context: []
 
 ## Implementation Notes
 
-- The core content module owns and publicly exports `nosotros`, `NosotrosContent` and `resolveNosotros`. A feature-local symlink exposes the same canonical export to isolated rendering without importing raw content outside the facade boundary or introducing a core-to-feature dependency.
+- The core content module owns and publicly exports `nosotros`, `NosotrosContent` and `resolveNosotros`. The parent facade re-exports the resolver/type, so the integrated component consumes only the facade and has no feature-local symlink.
 - The section defaults to launch data only when its optional signal is undefined; explicit `null` suppresses the section. The parent will pass facade data to `content`.
-- The default title uses the existing `navAbout` facade key. The image uses existing `electrical-panel-technician` metadata and the shared responsive component.
+- The isolated default title used `navAbout`; parent integration uses the equivalent `aboutTitle` facade key. The image uses existing `electrical-panel-technician` metadata and the shared responsive component.
 
 ## Spec Change Log
 

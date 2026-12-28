@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { ContentFacade } from '../../core/content/content-facade';
 import { nosotros, type NosotrosContent } from '../../core/content/nosotros.content';
 import { Nosotros } from './nosotros';
-import { nosotros as localNosotros } from './nosotros-data';
 
 async function render(data?: NosotrosContent | null) {
   await TestBed.configureTestingModule({ imports: [Nosotros] }).compileComponents();
@@ -21,7 +20,7 @@ describe('Nosotros section (5.1)', () => {
     expect(section.getAttribute('aria-labelledby')).toBe(title.id);
     expect(title.id).toBe('nosotros-title');
     expect(title.tabIndex).toBe(-1);
-    expect(title.textContent?.trim()).toBe(TestBed.inject(ContentFacade).format('navAbout'));
+    expect(title.textContent?.trim()).toBe(TestBed.inject(ContentFacade).format('aboutTitle'));
     expect(
       Array.from(section.querySelectorAll('h3'), (heading) => heading.textContent?.trim()),
     ).toEqual([
@@ -96,7 +95,6 @@ describe('Nosotros section (5.1)', () => {
   });
 
   it('validates supplied and default content before publication', async () => {
-    expect(localNosotros).toBe(nosotros);
     await TestBed.configureTestingModule({ imports: [Nosotros] }).compileComponents();
     const fixture = TestBed.createComponent(Nosotros);
     fixture.componentRef.setInput('content', { ...nosotros, philosophy: 'Somos KVA.' });

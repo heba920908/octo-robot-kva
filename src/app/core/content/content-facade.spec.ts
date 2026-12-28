@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import {
   ContentFacade,
+  aboutVisibleSections,
   formatUiString,
   populatedSections,
+  projectClientName,
   resolveProjects,
   resolveServices,
+  validateProjectClients,
 } from './content-facade';
 import { hero } from './hero.content';
 import { images } from './images.content';
@@ -15,6 +18,41 @@ import { projects } from './projects.content';
 import { uiStrings } from './ui-strings.content';
 
 describe('ContentFacade (AC2-3)', () => {
+  it('shows Confianza when either Trust or permitted clients exist and hides only absent parts', () => {
+    expect(aboutVisibleSections(null, [], [])).toEqual([]);
+    expect(aboutVisibleSections({ philosophy: 'Texto' }, [], [])).toEqual(['nosotros']);
+    expect(aboutVisibleSections(null, [{ id: 'trust' }], [])).toEqual(['confianza']);
+    expect(aboutVisibleSections(null, [], [{ id: 'client' }])).toEqual(['confianza']);
+    expect(aboutVisibleSections({ philosophy: 'Texto' }, [], [{ id: 'client' }])).toEqual([
+      'nosotros',
+      'confianza',
+    ]);
+  });
+
+  it('validates every Project client reference and only discloses a permitted group name', () => {
+    const groups = [
+      { id: 'permitted', name: 'Cliente permitido', permission: true },
+      { id: 'private', name: 'Cliente privado', permission: false },
+    ];
+    expect(() =>
+      validateProjectClients([{ id: 'project', clientGroupId: 'private' }], groups),
+    ).not.toThrow();
+    expect(() =>
+      validateProjectClients([{ id: 'project', client: 'permitted' }], groups),
+    ).not.toThrow();
+    expect(() =>
+      validateProjectClients([{ id: 'project', clientGroupId: 'missing' }], groups),
+    ).toThrow(/project.*clientGroupId.*missing/i);
+    expect(projectClientName({ id: 'project', clientGroupId: 'permitted' }, groups)).toBe(
+      'Cliente permitido',
+    );
+    expect(projectClientName({ id: 'project', clientGroupId: 'private' }, groups)).toBe('');
+    expect(projectClientName({ id: 'project' }, groups)).toBe('');
+    expect(() => projectClientName({ id: 'project', clientGroupId: 'missing' }, groups)).toThrow(
+      /project.*clientGroupId.*missing/i,
+    );
+  });
+
   it('exposes readonly site/UI data and populated visible sections (1.6-AC-02)', () => {
     const facade = TestBed.inject(ContentFacade);
     expect(facade.site).toEqual(siteContent);
@@ -25,7 +63,14 @@ describe('ContentFacade (AC2-3)', () => {
     expect(facade.hero).toEqual(hero);
     expect(Object.isFrozen(facade.hero)).toBe(true);
     expect(Object.isFrozen(facade.hero.logo)).toBe(true);
-    expect(facade.visibleSections).toEqual(['hero', 'servicios', 'proyectos', 'contacto']);
+    expect(facade.visibleSections).toEqual([
+      'hero',
+      'servicios',
+      'proyectos',
+      'nosotros',
+      'confianza',
+      'contacto',
+    ]);
     expect(Object.isFrozen(facade.visibleSections)).toBe(true);
     expect(Object.isFrozen(facade.site)).toBe(true);
     expect(Object.isFrozen(facade.ui.menu)).toBe(true);

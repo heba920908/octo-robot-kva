@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-27-2026 17:02
-last_updated: 2026-12-23
+last_updated: 2026-12-28
 project: agency-portfolio
 project_key: NOKEY
 tracking_system: file-system
@@ -68,10 +68,10 @@ development_status:
   4-5-quote-a-similar-project: done
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-nosotros-section: backlog
-  5-2-confirmed-trust-items: backlog
-  5-3-clientes-list-with-permission: backlog
+  epic-5: done
+  5-1-nosotros-section: done
+  5-2-confirmed-trust-items: done
+  5-3-clientes-list-with-permission: done
   epic-5-retrospective: optional
 
   epic-6: backlog

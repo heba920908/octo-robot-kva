@@ -1,1 +1,0 @@
-../../core/content/nosotros.content.ts

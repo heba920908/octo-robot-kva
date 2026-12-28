@@ -5,3 +5,38 @@
 .site-main:focus {
   outline: none;
 }
+
+.trust {
+  padding-block: var(--kva-shell-section-y);
+  color: var(--kva-color-ink);
+  background-color: var(--kva-color-paper);
+}
+
+.trust-wrap {
+  box-sizing: border-box;
+  max-width: calc(var(--kva-spacing-content-max) + 2 * var(--kva-shell-margin));
+  margin-inline: auto;
+  padding-inline: var(--kva-shell-margin);
+}
+
+.trust-title {
+  position: relative;
+  margin: 0 0 var(--kva-spacing-10);
+  padding-bottom: var(--kva-spacing-4);
+}
+
+.trust-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--kva-spacing-bracket-arm);
+  height: var(--kva-spacing-rule-hairline);
+  background-color: var(--kva-color-ink);
+}
+
+.trust-title:focus-visible {
+  outline: var(--kva-component-focus-ring-on-light-width) solid
+    var(--kva-component-focus-ring-on-light-stroke-color);
+  outline-offset: var(--kva-spacing-rule-medium);
+}

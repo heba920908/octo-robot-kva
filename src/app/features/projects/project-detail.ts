@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { ContentFacade } from '../../core/content/content-facade';
+import { ContentFacade, projectClientName } from '../../core/content/content-facade';
 import { OVERLAY_INPUT, PROJECT_DETAIL_TITLE_ID } from '../../core/layers/overlay-components';
 import { ProjectCarousel, type CarouselPhoto } from './project-carousel';
 import { ProjectDetailController } from './project-detail-controller';
 
-/** The project facade contract, expressed locally until Story 4.1 supplies its content export. */
+/** The Project detail accepts the facade contract and explicitly supplied fixtures. */
 export interface ProjectDetailContent {
   readonly id: string;
   readonly title: string;
@@ -94,8 +94,12 @@ export class ProjectDetail {
   protected readonly proof = computed<readonly DetailProof[]>(() => {
     const item = this.detail();
     if (!item) return [];
+    const groupId = item.clientGroupId ?? item.client;
     const fields = [
-      { label: this.clientLabel, value: text(item.client ?? item.clientGroupId) },
+      {
+        label: this.clientLabel,
+        value: groupId ? projectClientName(item, this.content.clientGroups) : '',
+      },
       { label: this.locationLabel, value: text(item.location) },
       { label: this.yearLabel, value: text(item.year) },
       { label: this.standardsLabel, value: text(item.standards) },

@@ -20,7 +20,7 @@ const project: ProjectDetailContent = {
   location: 'Ciudad de México',
   year: 2025,
   standards: ['NOM-001', 'NOM-002'],
-  client: 'Cliente permitido',
+  clientGroupId: 'permitted',
   photos: [{ id: 'red-ambiental-01', alt: 'Una oficina con luz natural' }],
 };
 
@@ -33,6 +33,15 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
   });
 
   function render(item: ProjectDetailContent | null = project) {
+    TestBed.overrideProvider(ContentFacade, {
+      useFactory: () =>
+        Object.assign(new ContentFacade(), {
+          clientGroups: [
+            { id: 'permitted', name: 'Cliente permitido', permission: true },
+            { id: 'private', name: 'Cliente privado', permission: false },
+          ],
+        }),
+    });
     const fixture = TestBed.createComponent(ProjectDetail);
     fixture.componentRef.setInput('project', item);
     fixture.detectChanges();
@@ -100,6 +109,14 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
     expect(element.querySelector('app-project-carousel')).toBeNull();
   });
 
+  it('only displays a permitted client group and never discloses an unpermitted project proof', () => {
+    const { element } = render({ ...project, clientGroupId: 'private' });
+    expect(element.textContent).not.toContain('Cliente privado');
+    expect(
+      Array.from(element.querySelectorAll('dl dt')).map((item) => item.textContent?.trim()),
+    ).not.toContain('Cliente');
+  });
+
   it('resolves a typed overlay project from the facade without needing a component input', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -109,7 +126,11 @@ describe('ProjectDetail (4.3-AC-02, AC-03)', () => {
         { provide: OVERLAY_INPUT, useValue: { projectId: project.id } },
         {
           provide: ContentFacade,
-          useFactory: () => Object.assign(new ContentFacade(), { projects: [project] }),
+          useFactory: () =>
+            Object.assign(new ContentFacade(), {
+              projects: [project],
+              clientGroups: [{ id: 'permitted', name: 'Cliente permitido', permission: true }],
+            }),
         },
       ],
     });

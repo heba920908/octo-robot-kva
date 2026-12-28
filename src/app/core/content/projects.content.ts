@@ -20,6 +20,7 @@ export interface ProjectContent {
   readonly year?: number;
   readonly standards?: readonly string[];
   readonly client?: string;
+  readonly clientGroupId?: string;
 }
 
 function photo(id: string, alt: string): ProjectPhoto {

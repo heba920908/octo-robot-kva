@@ -14,9 +14,7 @@ export class Clients {
   protected readonly heading = this.content.format('clientsHeading');
   protected readonly visibleGroups = computed(() => {
     const supplied = this.groups();
-    const fallback =
-      (this.content as ContentFacade & { readonly clients?: readonly ClientGroup[] }).clients ?? [];
-    return (supplied ?? fallback)
+    return (supplied ?? this.content.clients)
       .filter((group) => group.permission === true)
       .sort((a, b) => a.order - b.order);
   });

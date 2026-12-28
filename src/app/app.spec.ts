@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { App } from './app';
+import { clientGroups } from './core/content/clients.content';
 import { ContentFacade } from './core/content/content-facade';
 import { hero } from './core/content/hero.content';
 import { siteContent } from './core/content/site.content';
@@ -94,7 +95,11 @@ describe('App', () => {
     expect(main.querySelectorAll('app-services article')).toHaveLength(4);
     expect(main.children[2].tagName).toBe('APP-PROJECTS');
     expect(main.querySelector('app-projects section#proyectos')).not.toBeNull();
-    expect(main.children[3].tagName).toBe('APP-CONTACT');
+    expect(main.children[3].tagName).toBe('APP-NOSOTROS');
+    expect(main.querySelector('app-nosotros section#nosotros')).not.toBeNull();
+    expect(main.children[4].id).toBe('confianza');
+    expect(main.querySelector('section#confianza h2')?.textContent?.trim()).toBe('Confianza');
+    expect(main.children[5].tagName).toBe('APP-CONTACT');
     expect(contact).not.toBeNull();
     expect(contact.querySelector('section#contacto')).not.toBeNull();
     expect(contact.nextElementSibling).toBe(privacy);
@@ -130,5 +135,47 @@ describe('App', () => {
     expect(root.querySelector('app-projects')).toBeNull();
     expect(root.querySelector('#proyectos')).toBeNull();
     expect(root.querySelector('app-header a[href="#proyectos"]')).toBeNull();
+  });
+
+  it('hides Nosotros and Confianza independently and retains the Hero proof (5.1/5.2)', async () => {
+    TestBed.overrideProvider(ContentFacade, {
+      useFactory: () =>
+        Object.assign(new ContentFacade(), {
+          nosotros: null,
+          trust: [],
+          clients: [],
+          visibleSections: ['hero', 'contacto'],
+        }),
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#nosotros')).toBeNull();
+    expect(root.querySelector('app-header a[href="#nosotros"]')).toBeNull();
+    expect(root.querySelector('#confianza')).toBeNull();
+    expect(root.querySelector('app-header a[href="#confianza"]')).toBeNull();
+    expect(root.querySelector('.hero-proof')?.textContent).toContain('3+ años');
+  });
+
+  it('keeps Confianza for permitted clients alone and never publishes unpermitted group data', async () => {
+    const permitted = { ...clientGroups[0], permission: true };
+    TestBed.overrideProvider(ContentFacade, {
+      useFactory: () =>
+        Object.assign(new ContentFacade(), {
+          trust: [],
+          clients: [permitted],
+          visibleSections: ['hero', 'confianza', 'contacto'],
+        }),
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#confianza')).not.toBeNull();
+    expect(root.querySelector('app-header a[href="#confianza"]')).not.toBeNull();
+    expect(root.querySelector('#confianza')?.textContent).toContain(permitted.name);
+    expect(root.querySelector('#confianza')?.textContent).not.toContain(clientGroups[1].name);
+    expect(root.querySelector('app-trust')).toBeNull();
   });
 });
