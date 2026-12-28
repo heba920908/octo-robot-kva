@@ -1,0 +1,23 @@
+@if (rows().length) {
+  <ul class="trust-items">
+    @for (row of rows(); track row.item.id) {
+      <li class="trust-item" [attr.data-trust-id]="row.item.id">
+        <div class="trust-claim">
+          @if (row.captionFirst && row.caption) {
+            <small class="trust-caption trust-caption--first kva-type-small">{{
+              row.caption
+            }}</small
+            >{{ row.separator }}
+          }
+          <span class="trust-stat kva-type-stat">{{ row.stat }}</span>
+          @if (!row.captionFirst && row.caption) {
+            {{ row.separator }}<small class="trust-caption kva-type-small">{{ row.caption }}</small>
+          }
+        </div>
+        @if (row.item.evidence) {
+          <small class="trust-evidence kva-type-small">{{ row.item.evidence }}</small>
+        }
+      </li>
+    }
+  </ul>
+}

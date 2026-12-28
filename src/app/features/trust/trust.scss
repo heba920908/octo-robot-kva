@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.trust-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kva-spacing-gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trust-item {
+  display: flex;
+  // The shell token switches from one to two columns at the tablet breakpoint.
+  flex: 1 1 max(0%, calc((2 - var(--kva-services-columns)) * 100%));
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kva-spacing-2) var(--kva-spacing-4);
+  min-width: 0;
+}
+
+.trust-claim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kva-spacing-1);
+  min-width: 0;
+}
+
+.trust-stat {
+  color: var(--kva-color-ink);
+}
+
+.trust-caption,
+.trust-evidence {
+  color: var(--kva-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.trust-caption--first {
+  order: 1;
+}
