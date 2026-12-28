@@ -294,6 +294,12 @@ export function runStaticVerificationFixture(contamination = '', mutateHtml = (h
     cpSync(join(project, 'content/services'), join(fixture, 'content/services'), {
       recursive: true,
     });
+    cpSync(join(project, 'content/clients'), join(fixture, 'content/clients'), {
+      recursive: true,
+    });
+    cpSync(join(project, 'content/projects'), join(fixture, 'content/projects'), {
+      recursive: true,
+    });
     const services = serviceDocs(project)
       .map(
         (service) =>
@@ -322,9 +328,11 @@ export function runStaticVerificationFixture(contamination = '', mutateHtml = (h
       <title>kVA Instalaciones | Fixture</title><link rel="icon" href="media/kva-icon.png">
       <link rel="preload" as="image" type="image/avif" imagesrcset="media/backgrounds/cover-blueprint-tools-320.avif 320w" imagesizes="100vw" fetchpriority="high">
       <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'">
-      </head><body><app-root ng-server-context="ssg"><app-skip-link><a class="skip-link" href="#main">Saltar al contenido</a></app-skip-link><app-header><header class="header"><a class="header-logo" href="#inicio" aria-label="kVA Instalaciones"><img alt=""></a><a class="header-cta" href="#contacto">Cotiza tu proyecto</a><button id="menu-toggle" class="header-menu-button" type="button" hidden aria-label="Menú" aria-expanded="false" aria-controls="menu-movil"></button><nav id="menu-movil" class="header-nav" aria-label="Secciones"><ul><li><a class="header-link" href="#servicios">Servicios</a></li><li><a class="header-link" href="#proyectos">Proyectos</a></li><li><a class="header-link" href="#contacto">Contacto</a></li></ul></nav></header></app-header><main id="main" tabindex="-1"><section id="inicio"><h1>kVA Instalaciones</h1><a href="#contacto">Cotiza tu proyecto</a><a href="#servicios">Ver servicios</a></section>
+      </head><body><app-root ng-server-context="ssg"><app-skip-link><a class="skip-link" href="#main">Saltar al contenido</a></app-skip-link><app-header><header class="header"><a class="header-logo" href="#inicio" aria-label="kVA Instalaciones"><img alt=""></a><a class="header-cta" href="#contacto">Cotiza tu proyecto</a><button id="menu-toggle" class="header-menu-button" type="button" hidden aria-label="Menú" aria-expanded="false" aria-controls="menu-movil"></button><nav id="menu-movil" class="header-nav" aria-label="Secciones"><ul><li><a class="header-link" href="#servicios">Servicios</a></li><li><a class="header-link" href="#proyectos">Proyectos</a></li><li><a class="header-link" href="#nosotros">Nosotros</a></li><li><a class="header-link" href="#confianza">Confianza</a></li><li><a class="header-link" href="#contacto">Contacto</a></li></ul></nav></header></app-header><main id="main" tabindex="-1"><section id="inicio"><h1>kVA Instalaciones</h1><a href="#contacto">Cotiza tu proyecto</a><a href="#servicios">Ver servicios</a></section>
       <section id="servicios"><h2 id="servicios-title" tabindex="-1">Servicios integrales de instalaciones eléctricas</h2>${services}</section>
       <section id="proyectos"><h2 id="proyectos-title" tabindex="-1">Proyectos</h2>${projects}</section>
+      <app-nosotros><section id="nosotros"><h2 id="nosotros-title" tabindex="-1">Nosotros</h2><dl>${Array.from({ length: 6 }, () => '<dt>Valor</dt><dd>Descripción</dd>').join('')}</dl></section></app-nosotros>
+      <section id="confianza"><h2 id="confianza-title" tabindex="-1">Confianza</h2></section>
       <section id="contacto"><img class="contact-logo" src="media/logo/kva-logo-white-40.png" alt=""><h2 id="contacto-title" tabindex="-1">Contacto</h2><h3>Ing. Alfredo Hernández</h3><button class="copy-button" hidden></button><a class="contact-cta" href="mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto">Cotiza tu proyecto</a></section>
       <section id="aviso"></section></main><footer>
       <a href="mailto:proyectos1@kvainstalaciones.mx?subject=%5Bkvainstalaciones.mx%5D%20Contacto">e</a>

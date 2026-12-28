@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
+import { clientGroups, resolveClientGroups } from './clients.content';
 import { hero } from './hero.content';
+import { validateHeroProof } from './hero-proof';
 import { siteContent } from './site.content';
 import { images, type ResponsiveImageMetadata } from './images.content';
+import { nosotros, resolveNosotros } from './nosotros.content';
 import { privacyNotice } from './privacy-notice.content';
 import {
   projects,
@@ -10,7 +13,12 @@ import {
   type ResolvedProject,
 } from './projects.content';
 import { services, type ServiceContent } from './services.content';
+import { resolveTrustItems, trustItems } from './trust.content';
 import { uiStrings, type UiStringKey, type UiStringParameters } from './ui-strings.content';
+
+export { resolveNosotros, type NosotrosContent } from './nosotros.content';
+
+const publishedNosotros = resolveNosotros(nosotros);
 
 export interface ResolvedService extends Omit<ServiceContent, 'image'> {
   readonly image?: ResponsiveImageMetadata;
@@ -35,7 +43,55 @@ export interface SectionCandidate {
   readonly content?: unknown;
 }
 
+interface ClientPermission {
+  readonly id: string;
+  readonly name: string;
+  readonly permission: boolean;
+}
+
+interface ProjectClientReference {
+  readonly id: string;
+  readonly client?: string;
+  readonly clientGroupId?: string;
+}
+
+export function validateProjectClients(
+  projects: readonly ProjectClientReference[],
+  groups: readonly Pick<ClientPermission, 'id'>[],
+): void {
+  const ids = new Set(groups.map((group) => group.id));
+  for (const project of projects) {
+    for (const field of ['clientGroupId', 'client'] as const) {
+      const id = project[field];
+      if (id && !ids.has(id)) throw new Error(`Project ${project.id}: unknown ${field} ${id}`);
+    }
+  }
+}
+
+export function projectClientName(
+  project: ProjectClientReference,
+  groups: readonly ClientPermission[],
+): string {
+  const id = project.clientGroupId ?? project.client;
+  if (!id) return '';
+  const group = groups.find((item) => item.id === id);
+  if (!group) throw new Error(`Project ${project.id}: unknown clientGroupId ${id}`);
+  return group.permission ? group.name : '';
+}
+
+export function aboutVisibleSections(
+  nosotros: unknown,
+  trust: readonly unknown[],
+  clients: readonly unknown[],
+): readonly SectionId[] {
+  return populatedSections([
+    { id: 'nosotros', content: nosotros },
+    { id: 'confianza', content: trust.length || clients.length ? [true] : [] },
+  ]);
+}
+
 function hasContent(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
   if (typeof value === 'string') return value.trim().length > 0;
   if (Array.isArray(value)) return value.some(hasContent);
   if (value && typeof value === 'object') {
@@ -120,14 +176,25 @@ export class ContentFacade {
   readonly images = freezeContent(images);
   readonly privacy = freezeContent(privacyNotice);
   readonly hero = freezeContent(hero);
+  readonly nosotros = publishedNosotros ? freezeContent(publishedNosotros) : null;
+  readonly clientGroups = freezeContent(clientGroups);
+  readonly clients = freezeContent(resolveClientGroups(this.clientGroups));
+  readonly trust = freezeContent(resolveTrustItems(trustItems));
   readonly services = freezeContent(resolveServices(services));
   readonly projects = freezeContent(resolveProjects(projects, this.services));
   readonly visibleSections = populatedSections([
     { id: 'hero', content: this.hero.headline },
     { id: 'servicios', content: this.services },
     { id: 'proyectos', content: this.projects },
+    { id: 'nosotros', content: this.nosotros },
+    { id: 'confianza', content: this.trust.length > 0 || this.clients.length > 0 },
     { id: 'contacto', content: this.site.contact.email },
   ]);
+
+  constructor() {
+    validateProjectClients(projects, this.clientGroups);
+    validateHeroProof(this.hero.proofPoint, trustItems, this.site.facts);
+  }
 
   format<Key extends UiStringKey>(
     key: Key,

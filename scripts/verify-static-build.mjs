@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { create } from 'fontkit';
+import { parse } from 'yaml';
 import { serviceDocs, sourceFiles, readText, validationLeaks } from './content-checks.mjs';
 
 const outputDir = 'dist/agency-portfolio';
@@ -28,6 +29,16 @@ function check(condition, message) {
   if (!condition) {
     failures.push(message);
   }
+}
+
+function editorialDocs(directory) {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => {
+      const text = readFileSync(join(directory, name), 'utf8');
+      return parse(/^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '');
+    });
 }
 
 check(existsSync(indexPath), `Missing prerendered page: ${indexPath}`);
@@ -210,6 +221,47 @@ if (existsSync(indexPath)) {
     !/project-detail-title|kva-project(?:-detail)?-panel|project-carousel/i.test(html),
     'Prerendered HTML must not contain Project detail or carousel markup',
   );
+  const nosotrosSection = html.match(/<app-nosotros\b[\s\S]*?<\/app-nosotros>/i)?.[0] ?? '';
+  check(
+    /<section[^>]+id="nosotros"/i.test(nosotrosSection),
+    'Nosotros section #nosotros must be prerendered',
+  );
+  check(
+    /<h2[^>]*id="nosotros-title"[^>]*>Nosotros<\/h2>/i.test(nosotrosSection) &&
+      /<a\b(?=[^>]*\bhref="#nosotros")(?=[^>]*\bclass="[^"]*header-link)[^>]*>/i.test(headerRegion),
+    'Nosotros title and header link must be prerendered',
+  );
+  check(
+    (nosotrosSection.match(/<dt\b/gi) ?? []).length === 6 &&
+      (nosotrosSection.match(/<dd\b/gi) ?? []).length === 6,
+    'All six Nosotros values must be prerendered as a definition list',
+  );
+  const trustSection =
+    html.match(
+      /<section[^>]+id="confianza"[^>]*>[\s\S]*?(?=<app-contact\b|<section[^>]+id="contacto")/i,
+    )?.[0] ?? '';
+  check(trustSection.length > 0, 'Confianza section #confianza must be prerendered');
+  check(
+    /<h2[^>]*id="confianza-title"[^>]*>Confianza<\/h2>/i.test(trustSection) &&
+      /<a\b(?=[^>]*\bhref="#confianza")(?=[^>]*\bclass="[^"]*header-link)[^>]*>/i.test(
+        headerRegion,
+      ),
+    'Confianza title and header link must be prerendered',
+  );
+  const projectTitles = new Set(
+    editorialDocs('content/projects').map((project) => project.title?.toLocaleLowerCase('es-MX')),
+  );
+  for (const group of editorialDocs('content/clients')) {
+    if (group.permission !== false) continue;
+    for (const value of [group.name, group.scope, ...(group.items ?? [])]) {
+      if (typeof value !== 'string' || projectTitles.has(value.toLocaleLowerCase('es-MX')))
+        continue;
+      check(
+        !html.toLocaleLowerCase('es-MX').includes(value.toLocaleLowerCase('es-MX')),
+        `Unpermitted Client data must not appear in served HTML: ${group.id}`,
+      );
+    }
+  }
   check(
     /<link\b(?=[^>]*\brel="preload")(?=[^>]*\bas="image")(?=[^>]*\bimagesrcset="[^"]*cover-blueprint-tools)(?=[^>]*\bfetchpriority="high")[^>]*>/i.test(
       html,

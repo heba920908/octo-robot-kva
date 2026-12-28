@@ -255,6 +255,16 @@ describe('production validation exclusion (AC5)', () => {
     }
   });
 
+  it('rejects unpermitted Client names and items in the entire served HTML (5.3-AC-02)', () => {
+    for (const value of ['Oficinas Gubernamentales', 'Guadalajara']) {
+      const result = runStaticVerificationFixture('', (html) =>
+        html.replace('</head>', `<meta name="fixture" content="${value}"></head>`),
+      );
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toContain('Unpermitted Client data');
+    }
+  });
+
   it.each([
     [
       'the Hero image preload',

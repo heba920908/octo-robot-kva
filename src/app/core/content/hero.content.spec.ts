@@ -1,8 +1,10 @@
 import Ajv2020 from 'ajv/dist/2020';
 import { readFileSync } from 'node:fs';
 import heroSchema from '../schemas/hero.schema.json';
+import { validateHeroProof } from './hero-proof';
 import { hero } from './hero.content';
 import { siteContent } from './site.content';
+import { trustItems } from './trust.content';
 
 function createValidator() {
   return new Ajv2020({ allErrors: true, strict: true }).compile(heroSchema);
@@ -10,14 +12,6 @@ function createValidator() {
 
 function clone(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(hero)) as Record<string, unknown>;
-}
-
-function unrecordedProofSegments(proofPoint: string): string[] {
-  const facts: string[] = Object.values(siteContent.facts);
-  return proofPoint
-    .split('·')
-    .map((segment) => segment.trim())
-    .filter((segment) => !facts.includes(segment));
 }
 
 describe('hero content (1.7 AC1)', () => {
@@ -37,11 +31,28 @@ describe('hero content (1.7 AC1)', () => {
   });
 
   it('only repeats proof-point segments recorded as site facts', () => {
-    expect(unrecordedProofSegments(hero.proofPoint)).toEqual([]);
-    expect(unrecordedProofSegments('3+ años · Cobertura internacional')).toEqual([
-      'Cobertura internacional',
+    expect(validateHeroProof(hero.proofPoint, trustItems, siteContent.facts)).toEqual([
+      '3+ años',
+      'Cobertura en todo México',
     ]);
-    expect(unrecordedProofSegments('10 años')).toEqual(['10 años']);
+    expect(() =>
+      validateHeroProof('3+ años · Cobertura internacional', trustItems, siteContent.facts),
+    ).toThrow(/Cobertura internacional/);
+    expect(() => validateHeroProof('10 años', trustItems, siteContent.facts)).toThrow(/10 años/);
+  });
+
+  it('accepts confirmed Trust items as an alternative to recorded site facts (5.2-AC-03)', () => {
+    const items = [
+      { ...trustItems[0], claim: 'Hecho confirmado', confirmed: true },
+      { ...trustItems[0], id: 'sin-confirmar', claim: 'Hecho sin confirmar', confirmed: false },
+    ];
+    expect(validateHeroProof('Hecho confirmado · 3+ años', items, siteContent.facts)).toEqual([
+      'Hecho confirmado',
+      '3+ años',
+    ]);
+    expect(() => validateHeroProof('Hecho sin confirmar', items, siteContent.facts)).toThrow(
+      /Hecho sin confirmar/,
+    );
   });
 
   it('points the logo at the generated 200 px white-logo derivatives with intrinsic size', () => {

@@ -1,0 +1,197 @@
+:host {
+  display: block;
+}
+
+.nosotros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--kva-color-ink);
+  background-color: var(--kva-color-paper);
+}
+
+.nosotros-photo {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-width: 0;
+  min-height: var(--kva-spacing-photo-band);
+  color: var(--kva-component-nosotros-panel-text-color);
+  background-color: var(--kva-color-ink);
+}
+
+.nosotros-image,
+.nosotros-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.nosotros-image {
+  overflow: clip;
+}
+
+.nosotros-image ::ng-deep :is(picture, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nosotros-overlay {
+  background-color: var(--kva-color-overlay);
+}
+
+.nosotros-title {
+  position: relative;
+  margin: var(--kva-spacing-8) max(var(--kva-shell-margin), var(--kva-spacing-frame-offset));
+  padding: var(--kva-spacing-4) 0;
+}
+
+.nosotros-title h2 {
+  margin: 0;
+}
+
+.nosotros-title-frame {
+  position: absolute;
+  bottom: 0;
+  left: calc(-1 * var(--kva-spacing-frame-offset));
+  width: var(--kva-spacing-bracket-arm);
+  height: var(--kva-spacing-bracket-arm);
+  border-bottom: var(--kva-spacing-rule-hairline) solid currentColor;
+  border-left: var(--kva-spacing-rule-hairline) solid currentColor;
+  pointer-events: none;
+}
+
+.nosotros-title h2:focus-visible {
+  outline: var(--kva-component-focus-ring-width) solid var(--kva-component-focus-ring-stroke-color);
+  outline-offset: var(--kva-spacing-rule-medium);
+}
+
+.nosotros-panel {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  min-width: 0;
+  padding: var(--kva-spacing-8) var(--kva-shell-margin);
+}
+
+.nosotros-panel-frame {
+  position: absolute;
+  top: var(--kva-spacing-frame-offset);
+  right: var(--kva-spacing-frame-offset);
+  bottom: 0;
+  display: none;
+  width: var(--kva-spacing-bracket-arm);
+  border-top: var(--kva-spacing-rule-hairline) solid currentColor;
+  border-right: var(--kva-spacing-rule-hairline) solid currentColor;
+  pointer-events: none;
+}
+
+.nosotros-band {
+  display: grid;
+  gap: var(--kva-spacing-4);
+  min-width: 0;
+  padding-block: var(--kva-spacing-6);
+}
+
+.nosotros-band + .nosotros-band {
+  border-top: var(--kva-spacing-rule-hairline) solid var(--kva-color-line);
+}
+
+.nosotros-band h3,
+.nosotros-band p,
+.nosotros-values {
+  margin: 0;
+}
+
+.nosotros-band p {
+  overflow-wrap: anywhere;
+}
+
+.nosotros-corporate {
+  gap: var(--kva-spacing-5);
+}
+
+.nosotros-subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--kva-spacing-4);
+}
+
+.nosotros-corporate h3 {
+  margin-bottom: var(--kva-spacing-3);
+}
+
+.nosotros-subhead-rule {
+  position: relative;
+  flex: 1;
+  height: var(--kva-spacing-6);
+  border-bottom: var(--kva-spacing-rule-hairline) solid currentColor;
+}
+
+.nosotros-subhead-rule::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 0;
+  height: var(--kva-spacing-6);
+  border-right: var(--kva-spacing-rule-hairline) solid currentColor;
+}
+
+.nosotros-subhead-rule--mission::after {
+  bottom: 0;
+}
+
+.nosotros-subhead-rule--vision::after {
+  top: 100%;
+}
+
+.nosotros-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kva-spacing-4) var(--kva-spacing-gutter);
+}
+
+.nosotros-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nosotros-value dt,
+.nosotros-value dd {
+  display: inline;
+  margin: 0;
+}
+
+.nosotros-value dt {
+  font-weight: var(--kva-typography-label-font-weight);
+  text-transform: uppercase;
+}
+
+.nosotros-value dt::after {
+  content: ': ';
+  white-space: pre;
+}
+
+@media (min-width: 768p\78) {
+  .nosotros-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024p\78) {
+  .nosotros {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .nosotros-panel {
+    padding-block: var(--kva-shell-section-y);
+    padding-inline: var(--kva-spacing-12);
+  }
+
+  .nosotros-title {
+    margin: var(--kva-spacing-12) var(--kva-shell-margin);
+  }
+
+  .nosotros-panel-frame {
+    display: block;
+  }
+}

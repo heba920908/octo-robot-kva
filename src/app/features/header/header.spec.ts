@@ -78,13 +78,15 @@ describe('Header (1.8-AC-01, AC-02, AC-04)', () => {
     expect(cta.querySelector('.header-cta-short')?.textContent?.trim()).toBe('Cotiza');
   });
 
-  it('shows the Servicios and Proyectos links with the launch facade (2.1-AC-02, 4.1-AC-02)', () => {
+  it('shows the populated launch links with the launch facade (2.1-AC-02, 4.1-AC-02, 5.1/5.2)', () => {
     const { element } = render();
     const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('a.header-link'));
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '#servicios',
       '#proyectos',
+      '#nosotros',
+      '#confianza',
       '#contacto',
     ]);
     expect(links[0].textContent?.trim()).toBe('Servicios');

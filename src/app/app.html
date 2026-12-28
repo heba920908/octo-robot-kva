@@ -8,6 +8,22 @@
   @if (showProjects) {
     <app-projects />
   }
+  @if (showNosotros) {
+    <app-nosotros [content]="nosotros" />
+  }
+  @if (showTrust) {
+    <section id="confianza" class="trust" aria-labelledby="confianza-title">
+      <div class="trust-wrap">
+        <h2 id="confianza-title" class="trust-title kva-type-h2" tabindex="-1">{{ trustTitle }}</h2>
+        @if (trust.length) {
+          <app-trust [items]="trust" />
+        }
+        @if (clients.length) {
+          <app-clients [groups]="clients" />
+        }
+      </div>
+    </section>
+  }
   <app-contact />
   <app-privacy />
 </main>

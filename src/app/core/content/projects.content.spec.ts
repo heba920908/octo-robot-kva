@@ -100,6 +100,7 @@ describe('projects content (4.1-AC-01)', () => {
       year: 2025,
       standards: ['NOM-001-SEDE-2012'],
       client: 'clientes-varios',
+      clientGroupId: 'clientes-varios',
     };
     expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
     expect(
@@ -139,6 +140,7 @@ describe('projects content (4.1-AC-01)', () => {
     ],
     ['empty summary', (doc) => (doc['summary'] = ' '), /summary/],
     ['invalid client', (doc) => (doc['client'] = 'bad client'), /client/],
+    ['invalid clientGroupId', (doc) => (doc['clientGroupId'] = 'bad id'), /clientGroupId/],
   ])('names Project and invalid field: %s', (_name, change, field) => {
     const doc = clone();
     change(doc);

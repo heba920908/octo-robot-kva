@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heba920908.github.io/octo-robot-kva/schemas/client.schema.json",
+  "title": "Client group content",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "items", "order", "permission"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "pattern": "\\S" },
+    "scope": { "type": "string", "pattern": "\\S" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "\\S" }
+    },
+    "order": { "type": "integer", "minimum": 1 },
+    "permission": { "type": "boolean" }
+  }
+}
