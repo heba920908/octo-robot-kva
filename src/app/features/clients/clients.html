@@ -1,0 +1,20 @@
+@if (visibleGroups().length) {
+  <div class="clients" role="group" aria-labelledby="clientes-title">
+    <h3 id="clientes-title" class="kva-type-h2">{{ heading }}</h3>
+    <div class="clients-grid">
+      @for (group of visibleGroups(); track group.id) {
+        <div class="clients-group">
+          <h4 class="kva-type-h3 clients-name">{{ group.name }}</h4>
+          @if (group.scope) {
+            <p class="kva-type-small clients-scope">{{ group.scope }}</p>
+          }
+          <ul class="kva-type-small clients-items" role="list">
+            @for (item of group.items; track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+}
