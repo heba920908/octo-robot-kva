@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.clients {
+  color: var(--kva-color-ink);
+}
+
+.clients h3,
+.clients h4 {
+  margin: 0;
+}
+
+.clients-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kva-spacing-gutter);
+  margin-top: var(--kva-spacing-8);
+}
+
+.clients-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.clients-name {
+  padding-bottom: var(--kva-spacing-2);
+  border-bottom: var(--kva-spacing-rule-hairline) solid var(--kva-color-line);
+}
+
+.clients-scope {
+  margin: var(--kva-spacing-2) 0 0;
+  color: var(--kva-color-muted);
+}
+
+.clients-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kva-spacing-2) var(--kva-spacing-gutter);
+  margin: var(--kva-spacing-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768p\78) {
+  .clients-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024p\78) {
+  .clients-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clients-group:nth-child(even) {
+    text-align: right;
+  }
+}
