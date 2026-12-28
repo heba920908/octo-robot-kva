@@ -1,0 +1,53 @@
+@if (data(); as content) {
+  <section id="nosotros" class="nosotros" aria-labelledby="nosotros-title">
+    <div class="nosotros-photo">
+      <app-responsive-image class="nosotros-image" [image]="photo" [sizes]="imageSizes" />
+      <div class="nosotros-overlay" aria-hidden="true"></div>
+      <div class="nosotros-title">
+        <span class="nosotros-title-frame" aria-hidden="true"></span>
+        <h2 id="nosotros-title" class="kva-type-h1" tabindex="-1">{{ title }}</h2>
+      </div>
+    </div>
+    <div class="nosotros-panel">
+      <span class="nosotros-panel-frame" aria-hidden="true"></span>
+      <div class="nosotros-band">
+        <h3>{{ content.philosophyHeading }}</h3>
+        <p>{{ content.philosophy }}</p>
+      </div>
+      <div class="nosotros-band nosotros-corporate">
+        <p class="nosotros-essence kva-type-overline">{{ content.essenceHeading }}</p>
+        <div>
+          <h3 class="nosotros-subhead">
+            {{ content.missionHeading }}
+            <span
+              class="nosotros-subhead-rule nosotros-subhead-rule--mission"
+              aria-hidden="true"
+            ></span>
+          </h3>
+          <p>{{ content.mission }}</p>
+        </div>
+        <div>
+          <h3 class="nosotros-subhead">
+            {{ content.visionHeading }}
+            <span
+              class="nosotros-subhead-rule nosotros-subhead-rule--vision"
+              aria-hidden="true"
+            ></span>
+          </h3>
+          <p>{{ content.vision }}</p>
+        </div>
+      </div>
+      <div class="nosotros-band">
+        <h3>{{ content.valuesHeading }}</h3>
+        <dl class="nosotros-values">
+          @for (value of content.values; track value.name) {
+            <div class="nosotros-value">
+              <dt>{{ value.name }}</dt>
+              <dd>{{ value.description }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+}

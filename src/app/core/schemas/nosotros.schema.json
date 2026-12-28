@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heba920908.github.io/octo-robot-kva/schemas/nosotros.schema.json",
+  "title": "Nosotros content",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "philosophyHeading",
+    "philosophy",
+    "essenceHeading",
+    "missionHeading",
+    "mission",
+    "visionHeading",
+    "vision",
+    "valuesHeading",
+    "values"
+  ],
+  "$defs": {
+    "copy": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": {
+        "anyOf": [
+          { "pattern": "\\b(?:[Ll][Oo][Ss]|[Ll][Aa][Ss])\\s+[Mm][Ee][Jj][Oo][Rr][Ee][Ss]\\b" },
+          { "pattern": "\\b(?:[Ee][Ll]|[Ll][Aa])\\s+[Mm][Ee][Jj][Oo][Rr]\\b" },
+          { "pattern": "\\b[Ll][IiÍí][Dd][Ee][Rr](?:[Ee][Ss])?\\b" },
+          {
+            "pattern": "\\b(?:[Ll][Oo][Ss]|[Ll][Aa][Ss]|[Ee][Ll]|[Ll][Aa])\\s+[Mm][AaÁá][Ss]\\s+[Aa][Ll][Tt](?:[Oo][Ss]|[Aa][Ss]|[Oo]|[Aa])[Ss]?\\s+[Ee][Ss][Tt][AaÁá][Nn][Dd][Aa][Rr](?:[Ee][Ss])?\\b"
+          },
+          {
+            "pattern": "\\b[Ss][Uu][Pp][Ee][Rr][Aa][Rr](?:\\s+(?:[Ll][Aa][Ss]|[Ss][Uu][Ss]))?\\s+[Ee][Xx][Pp][Ee][Cc][Tt][Aa][Tt][Ii][Vv][Aa][Ss]\\b"
+          },
+          { "pattern": "\\b(?:KVA|kva|Kva|kvA|kVa|KvA|KVa)\\b" }
+        ]
+      }
+    }
+  },
+  "properties": {
+    "id": { "const": "nosotros" },
+    "philosophyHeading": { "$ref": "#/$defs/copy" },
+    "philosophy": { "$ref": "#/$defs/copy" },
+    "essenceHeading": { "$ref": "#/$defs/copy" },
+    "missionHeading": { "$ref": "#/$defs/copy" },
+    "mission": { "$ref": "#/$defs/copy" },
+    "visionHeading": { "$ref": "#/$defs/copy" },
+    "vision": { "$ref": "#/$defs/copy" },
+    "valuesHeading": { "$ref": "#/$defs/copy" },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description"],
+        "properties": {
+          "name": { "$ref": "#/$defs/copy" },
+          "description": { "$ref": "#/$defs/copy" }
+        }
+      }
+    }
+  }
+}
