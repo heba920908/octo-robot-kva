@@ -64,10 +64,10 @@ export function validateTrustItems(docs: readonly TrustItem[]): readonly TrustIt
     if (typeof record['kind'] !== 'string' || !kinds.has(record['kind'] as TrustItemKind))
       fail(id, 'kind');
     if (typeof record['confirmed'] !== 'boolean') fail(id, 'confirmed');
-    if ('evidence' in record && !text(record['evidence'])) fail(id, 'evidence');
+    if (record['evidence'] !== undefined && !text(record['evidence'])) fail(id, 'evidence');
     if (record['kind'] !== 'general' && !text(record['evidence'])) fail(id, 'evidence');
     for (const field of ['stat', 'caption']) {
-      if (field in record && !text(record[field])) fail(id, field);
+      if (record[field] !== undefined && !text(record[field])) fail(id, field);
     }
   }
   return docs;
@@ -76,3 +76,5 @@ export function validateTrustItems(docs: readonly TrustItem[]): readonly TrustIt
 export function resolveTrustItems(docs: readonly TrustItem[] = trustItems): readonly TrustItem[] {
   return validateTrustItems(docs).filter((item) => item.confirmed);
 }
+
+export const confirmedTrustItems: readonly TrustItem[] = resolveTrustItems(trustItems);

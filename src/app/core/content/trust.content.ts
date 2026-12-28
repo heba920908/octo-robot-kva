@@ -1,4 +1,5 @@
 export {
+  confirmedTrustItems,
   resolveTrustItems,
   trustItems,
   validateTrustItems,

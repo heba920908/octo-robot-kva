@@ -27,13 +27,13 @@ context:
 
 ## I/O & Edge-Case Matrix
 
-| Scenario | Input / State | Expected Output / Behavior | Error Handling |
-| --- | --- | --- | --- |
-| Launch | Three editorial/typed items | Two confirmed general items in content order; NOM hidden | No invented evidence |
-| Registration | Kind registration/certification, absent/blank evidence | Schema and resolver fail, even if unconfirmed | Item ID and field named |
-| Visibility | Empty or unconfirmed input | No rows or wrapper; component fallback only for `undefined` | Explicit `[]` stays empty |
-| Proof | Hero segments, confirmed items and typed site facts | Every nonempty segment matches an exact confirmed claim or fact | Unknown, unconfirmed-only, empty or unsupported segment fails |
-| IDs | Duplicate slug, invalid ID or wrong item field | Validation fails naming item/field | No publication of malformed data |
+| Scenario     | Input / State                                          | Expected Output / Behavior                                      | Error Handling                                                |
+| ------------ | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| Launch       | Three editorial/typed items                            | Two confirmed general items in content order; NOM hidden        | No invented evidence                                          |
+| Registration | Kind registration/certification, absent/blank evidence | Schema and resolver fail, even if unconfirmed                   | Item ID and field named                                       |
+| Visibility   | Empty or unconfirmed input                             | No rows or wrapper; component fallback only for `undefined`     | Explicit `[]` stays empty                                     |
+| Proof        | Hero segments, confirmed items and typed site facts    | Every nonempty segment matches an exact confirmed claim or fact | Unknown, unconfirmed-only, empty or unsupported segment fails |
+| IDs          | Duplicate slug, invalid ID or wrong item field         | Validation fails naming item/field                              | No publication of malformed data                              |
 
 </frozen-after-approval>
 
@@ -64,9 +64,11 @@ context:
 
 ## Implementation Notes
 
-- `trust-items.ts` holds the reusable implementation and launch data behind the public
-  `trust.content.ts` exports, so the standalone component can fall back without importing raw
-  content across the facade boundary. The parent still owns wiring and section visibility.
+- `trust.content.ts` exports raw `trustItems`, filtered `confirmedTrustItems`, and
+  `resolveTrustItems(docs)`; the standalone component can fall back without importing the facade.
+  `trust-items.ts` is the internal implementation; the repository's production content guard
+  requires imports of raw `*.content` modules to go through the facade. The component and proof
+  helper import this internal module instead; facade and section visibility remain parent-owned.
 - NOM remains a general, unconfirmed entry because no evidence was supplied; promoting it to
   registration or certification requires evidence, even while unconfirmed.
 - Optional editorial stat/caption parts preserve the exact claim in DOM order; invalidly
@@ -78,6 +80,20 @@ context:
 
 - Direct implementation review: no outstanding findings; matrix scenarios are covered by
   colocated tests. Shared facade, app, header and Hero content were not edited.
+- Blind: parent facade/Hero adoption — out of scope: explicitly parent-owned wiring; independent
+  helper and parent-importable exports are provided. The current facade does not yet import Trust.
+- Blind/edge: whitespace in claims/facts — low, patched by trimming known values; delimiter in
+  exact claims — low, patched by whole-claim precedence before segmentation.
+- Edge: optional general evidence explicitly `undefined` — low, patched to match Ajv's absent
+  semantics; registration/certification still require nonblank evidence.
+- Blind: duplicate caption when no stat is supplied — low, patched by suppressing a suffix caption.
+- Blind: reversed visual/DOM claim order — low, patched by removing CSS reordering.
+- Blind: Safari list semantics — low, patched with `role="list"` and a unit assertion.
+- Verification: Hero existing-test adoption — out of scope: `hero.content.spec.ts` explicitly
+  parent-owned; helper tests use actual Hero/site data and parent can wire the helper.
+- Verification: browser breakpoint assertion absent from normal suite — out of scope: parent
+  performs browser; isolated Chromium manually covered 320/767/768/1024/1440 and source unit
+  assertions cover token-based breakpoint wiring.
 
 ## Verification
 
@@ -89,6 +105,8 @@ context:
 .agents/workspace/trust-vitest.config.mjs` (one worker and a 30-second default timeout).
   The default full-suite invocation had unrelated image-test timeouts; the same image tests
   passed with constrained libvips concurrency and the extended default timeout.
+- The final focused run included the production content guard: 132 tests passed. The final
+  full run again passed 1,178 tests; Pages build, static verification and Prettier passed.
 - `npm run build:pages && npm run verify:static` passed; owned-file Prettier check passed.
 - Chromium: development and Pages preview passed title, `lang="es-MX"`, single `h1`,
   Hero visibility, network/console and hydration/SSG checks. The isolated Trust fixture

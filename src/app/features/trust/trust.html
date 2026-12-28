@@ -1,5 +1,5 @@
 @if (rows().length) {
-  <ul class="trust-items">
+  <ul class="trust-items" role="list">
     @for (row of rows(); track row.item.id) {
       <li class="trust-item" [attr.data-trust-id]="row.item.id">
         <div class="trust-claim">

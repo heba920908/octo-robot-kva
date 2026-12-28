@@ -40,6 +40,7 @@ describe('Trust rows (5.2-AC-02/04)', () => {
       ),
     ).toEqual(['3+ años', 'Cobertura en todo México']);
     expect(element.querySelector('.trust-evidence')).toBeNull();
+    expect(element.querySelector('ul')?.getAttribute('role')).toBe('list');
     expect(element.querySelector('section, h1, h2, #confianza')).toBeNull();
     expect(element.textContent).not.toContain(trustItems[2].claim);
   });
@@ -73,6 +74,8 @@ describe('Trust rows (5.2-AC-02/04)', () => {
     expect(rows[0].querySelector('.trust-caption')?.textContent?.trim()).toBe('fixture');
     expect(rows[1].querySelector('.trust-stat')?.textContent?.trim()).toBe('Dato otro');
     expect(rows[1].querySelector('.trust-caption')?.textContent?.trim()).toBe('Detalle');
+    const duplicate = render([{ ...fixtureItem('fixture'), caption: 'fixture' }]).element;
+    expect(duplicate.querySelector('.trust-caption')).toBeNull();
   });
 
   it('emits no rows or wrapper for explicit empty or unconfirmed input and can react to new input', () => {

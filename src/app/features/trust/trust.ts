@@ -8,7 +8,7 @@ import { resolveTrustItems, type TrustItem } from '../../core/content/trust-item
   styleUrl: './trust.scss',
 })
 export class Trust {
-  readonly items = input<readonly TrustItem[]>();
+  readonly items = input<readonly TrustItem[] | undefined>(undefined);
   protected readonly rows = computed(() =>
     resolveTrustItems(this.items()).map((item) => {
       const captionFirst =
@@ -19,7 +19,11 @@ export class Trust {
       return {
         item,
         stat: split || item.stat === item.claim ? (item.stat ?? item.claim) : item.claim,
-        caption: item.caption === item.claim ? undefined : item.caption,
+        caption:
+          item.caption === item.claim ||
+          (!item.stat && item.caption && item.claim.endsWith(` ${item.caption}`))
+            ? undefined
+            : item.caption,
         captionFirst,
         separator: ' ',
       };

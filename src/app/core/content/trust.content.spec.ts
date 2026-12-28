@@ -2,7 +2,13 @@ import Ajv2020 from 'ajv/dist/2020';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import trustSchema from '../schemas/trust-item.schema.json';
-import { resolveTrustItems, trustItems, validateTrustItems, type TrustItem } from './trust.content';
+import {
+  confirmedTrustItems,
+  resolveTrustItems,
+  trustItems,
+  validateTrustItems,
+  type TrustItem,
+} from './trust.content';
 
 const validate = new Ajv2020({ allErrors: true, strict: true }).compile(trustSchema);
 
@@ -36,6 +42,7 @@ describe('Trust content (5.2-AC-01)', () => {
   });
 
   it('publishes only confirmed items in supplied order, including an explicit empty list', () => {
+    expect(confirmedTrustItems).toEqual([trustItems[0], trustItems[1]]);
     expect(resolveTrustItems().map((item) => item.id)).toEqual([
       '3-anos',
       'cobertura-en-todo-mexico',
@@ -76,6 +83,10 @@ describe('Trust content (5.2-AC-01)', () => {
     const item = fixture({ evidence: 'Referencia editorial' });
     expect(validate(item)).toBe(true);
     expect(resolveTrustItems([item])).toEqual([item]);
+    expect(validate(fixture({ evidence: undefined }))).toBe(true);
+    expect(resolveTrustItems([fixture({ evidence: undefined })])).toEqual([
+      fixture({ evidence: undefined }),
+    ]);
     expect(validate(fixture({ evidence: ' ' }))).toBe(false);
     expect(() => resolveTrustItems([fixture({ evidence: ' ' })])).toThrow(/3-anos.*evidence/);
   });

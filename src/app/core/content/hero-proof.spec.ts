@@ -38,6 +38,18 @@ describe('Hero proof (5.2-AC-03)', () => {
         },
       ),
     ).toEqual(['Hecho confirmado', 'Dato del sitio']);
+    expect(
+      validateHeroProof(
+        'Hecho confirmado · Dato del sitio',
+        [fixture('fixture', ' Hecho confirmado ')],
+        {
+          fixture: ' Dato del sitio ',
+        },
+      ),
+    ).toEqual(['Hecho confirmado', 'Dato del sitio']);
+    expect(validateHeroProof('Dato · exacto', [fixture('fixture', 'Dato · exacto')], {})).toEqual([
+      'Dato · exacto',
+    ]);
   });
 
   it.each([
